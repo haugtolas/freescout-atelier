@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.2
+
+- Windows of the AI Integration module (Draft Reply, Summarize, Rephrase) follow the theme. The loading veil (shown while a draft is being rewritten from your instructions) was white over the dark theme and had a square bottom-left corner; it now takes the colour of the window and follows its rounded corners. The separators between drafts and the result boxes (light grey, unreadable text in "Rephrase") are themed too.
+- Dialogs that modules add to the page get the same dark-theme safety net as the rest of the interface: light backgrounds painted by a module are turned into theme surfaces.
+- Menus: an icon in front of a menu entry (for example the link to the public Knowledge Base) is centred on the text, in both icon sets: it used to sit about 2 px too low. Menus are fully opaque: text behind an open menu no longer shows through it, with or without Liquid glass.
+- Top bar on a phone: the theme, notification and search icons are centred in their row (they sat about 3 px low), every entry starts on the same left edge (the account avatar stuck out by 5 px), and a long label wraps without leaving its small arrow alone on a line.
+- Top bar on a computer: icons, avatar and name are on one line, and the name shares the baseline of the menu labels.
+
 ## 1.7.1
 
 - Liquid glass: the lit edge of cards, mailbox cards and dialogs now runs all the way round. It used to fade out completely at the top right and bottom left corners, so those corners looked dull, almost angular, next to the bright top left one. The edge keeps its light-from-the-top-left feel but never disappears, in light and dark.

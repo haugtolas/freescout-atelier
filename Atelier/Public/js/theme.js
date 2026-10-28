@@ -200,7 +200,7 @@
     }
     function lum(c) { return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255; }
     function sat(c) { var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b); return mx === 0 ? 0 : (mx - mn) / mx; }
-    var guardTimer = null, SKIP = 'img, svg, video, canvas, iframe, script, style, .at-mail, .at-mail *, .note-editable, .note-editable *, .at-mail-toggle, .icon-bar, .navbar-toggle, .navbar-toggle *, .onoffswitch, .onoffswitch *, input, .caret, .at-keep, .at-keep *';
+    var guardTimer = null, SKIP = 'img, svg, video, canvas, iframe, script, style, .at-mail, .at-mail *, .note-editable, .note-editable *, .at-mail-toggle, .icon-bar, .navbar-toggle, .navbar-toggle *, .onoffswitch, .onoffswitch *, input, .caret, .at-keep, .at-keep *, .aii-draft-overlay, .modal-backdrop';
     function guardEl(el) {
         var cs = getComputedStyle(el), bg = rgbOf(cs.backgroundColor), flipped = false;
         if (bg && bg.a > 0.5 && lum(bg) > 0.72 && sat(bg) < 0.22 && cs.backgroundImage === 'none') {
@@ -225,13 +225,17 @@
         if (root.getAttribute('data-at-theme') !== 'dark') { return; }
         var app = document.getElementById('app') || document.body;
         if (!app) { schedGuard(); return; }
-        var els = app.querySelectorAll('*:not([data-at-seen])');
-        var flippedRoots = [];
-        for (var i = 0; i < els.length && i < 6000; i++) {
-            var el = els[i];
-            el.setAttribute('data-at-seen', '1');
-            if (el.matches(SKIP)) { continue; }
-            if (guardEl(el)) { flippedRoots.push(el); }
+        /* dialogs are added to <body>, outside the page wrapper: they get the same treatment */
+        var scopes = [app], dlg = document.querySelectorAll('.modal'), flippedRoots = [], n = 0;
+        for (var k = 0; k < dlg.length; k++) { if (!app.contains(dlg[k])) { scopes.push(dlg[k]); } }
+        for (var si = 0; si < scopes.length; si++) {
+            var els = scopes[si].querySelectorAll('*:not([data-at-seen])');
+            for (var i = 0; i < els.length && n < 6000; i++, n++) {
+                var el = els[i];
+                el.setAttribute('data-at-seen', '1');
+                if (el.matches(SKIP)) { continue; }
+                if (guardEl(el)) { flippedRoots.push(el); }
+            }
         }
         for (var j = 0; j < flippedRoots.length; j++) { guardText(flippedRoots[j]); }
     }
