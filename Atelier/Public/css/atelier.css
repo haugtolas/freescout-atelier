@@ -2047,7 +2047,7 @@ html[data-at-theme="dark"] .thread-body .at-mail { padding: 10px 8px; border-rad
 
 
 html[data-at-theme] .at-from { display: none !important; }
-html[data-at-theme] img.at-fav { object-fit: contain; padding: 20%; box-sizing: border-box; background-color: #fff !important; border-radius: 50%; border: 1px solid var(--at-line); }
+html[data-at-theme] img.at-fav { object-fit: contain; padding: 12%; box-sizing: border-box; background-color: #fff !important; border-radius: 50%; border: 1px solid var(--at-line); }
 
 
 html[data-at-theme] .navbar-default .navbar-nav, html[data-at-theme] .navbar-default .navbar-nav > li, html[data-at-theme] .navbar-default .navbar-header { background: transparent !important; background-image: none !important; }
@@ -2269,3 +2269,66 @@ html[data-at-glass="on"] .card .card-icon:not(#at-x) { background-color: color-m
 html[data-at-glass="on"] .btn-primary:not(.disabled):not([disabled]):not(#at-x) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 58%); box-shadow: 0 5px 16px color-mix(in srgb, var(--at-accent) 28%, transparent); }
 }
 @media print { html[data-at-glass="on"] body::before { display: none !important; } }
+
+
+html[data-at-theme] #conversations-bulk-actions .btn-group > .btn,
+html[data-at-theme] #conversations-bulk-actions .btn-group > .btn-group > .btn { border-radius: 0; }
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear { border-radius: 8px 0 0 8px; }
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .btn:last-child,
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .btn-group:last-child > .btn { border-radius: 0 8px 8px 0; }
+@media (min-width: 1001px) {
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn,
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn-group > .btn { border-radius: 8px 0 0 8px; }
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn:last-child,
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn-group:last-child > .btn { border-radius: 8px; }
+}
+html[data-at-theme] #conversations-bulk-actions .btn:not(.conv-checkbox-clear):not(.hidden) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding-top: 0; padding-bottom: 0; height: 36px; min-height: 36px; vertical-align: top; }
+@media (max-width: 1000px) {
+html[data-at-theme] #conversations-bulk-actions .btn.conv-checkbox-clear { display: inline-flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; height: 36px; min-height: 36px; vertical-align: top; }
+}
+html[data-at-theme] #conversations-bulk-actions .btn > .glyphicon { top: 0 !important; display: block; flex: none; width: 1em; height: 1em; margin: 0; line-height: 1em !important; vertical-align: middle; }
+html[data-at-theme] #conversations-bulk-actions .btn > .glyphicon:before { display: block; width: 1em; height: 1em; line-height: 1em; vertical-align: 0; text-align: center; }
+html[data-at-theme] #conversations-bulk-actions .btn > .caret { top: 0 !important; margin: 0 !important; flex: none; vertical-align: middle; }
+
+html[data-at-theme]:not([data-at-icons="off"]) #conversations-bulk-actions .btn:has(> .glyphicon + .caret):not(#at-x) { padding-right: 20px; }
+
+
+@media (max-width: 991px) {
+html[data-at-theme] .sidebar-2col .sidebar-buttons { top: 7px; right: 12px; }
+}
+
+
+html[data-at-theme]:not([data-at-icons="off"]) .conv-numnav .conv-star { top: -1px; }
+
+
+html[data-at-theme] .customer-trigger > a.glyphicon { display: block; width: 16px; height: 16px; margin: 2.5px 0 0; top: 0 !important; line-height: 16px !important; font-size: 16px; }
+html[data-at-theme]:not([data-at-icons="off"]) .customer-trigger > a.glyphicon { margin-top: 2px; }
+html[data-at-theme] .customer-trigger > a.glyphicon:before { display: block; width: 16px; height: 16px; line-height: 16px; vertical-align: 0; text-align: center; }
+
+
+
+
+
+html[data-at-theme] #conv-list-open:not(#at-x) { background: transparent; border-color: var(--at-line); }
+
+
+html[data-at-theme] .conv-switch-button:not(#at-x) { height: 28px; min-height: 28px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; }
+html[data-at-theme] .btn-group > .conv-switch-button:first-child:not(#at-x) { border-radius: 14px 0 0 14px; }
+html[data-at-theme] .btn-group > .conv-switch-button:last-child:not(#at-x) { border-radius: 0 14px 14px 0; }
+
+
+@media (min-width: 1001px) {
+html[data-at-theme] .table-conversations col.conv-date:not(#at-x), html[data-at-theme] .table-conversations th.conv-date:not(#at-x), html[data-at-theme] .table-conversations td.conv-date:not(#at-x) { width: 164px; }
+}
+html[data-at-theme] .table-conversations th.conv-date .conv-col-sort { overflow: hidden; text-overflow: ellipsis; }
+
+
+html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action:not(#at-x) { top: -1.8px; }
+@media (max-width: 991px) {
+html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action:not(#at-x) { top: -.9px; }
+}
+
+html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action .conv-action:not(#at-x) { top: -.7px; }
+@media (max-width: 991px) {
+html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action .conv-action:not(#at-x) { top: -.9px; }
+}

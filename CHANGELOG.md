@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.3
+
+- Bar shown when conversations are ticked (assignee, status, merge, delete): rounded at both ends (the left end was square while the right end was round), and the icons are centred in their buttons (they sat 2-3 px low).
+- Phone: the box with the settings cog and the new conversation button is centred in the mailbox bar (it was 3 px too low) and has the same margin on both sides.
+- Conversation: the star next to the number is centred on the digits (about 2 px low), the settings cog of the customer column is centred in its grey band (3 px low, also on a phone), and the reply, note, delete and "more" icons of the toolbar are on the centre line of the bar (3 px low on a computer, 2 px on a phone).
+- Sender logo used as the avatar: it fills most of the disc instead of a small mark in a big white circle.
+- Conversation list: the "Waiting since" column is wide enough for its header; the label and the sort arrow were cut off and the page could be scrolled sideways by 9 px.
+- Dark theme: the small chevron that opens the list on a conversation was a bright pale block with a white edge.
+- New conversation: the e-mail / phone switch is 28 px high again (it was squeezed to 16 px and cut the icons).
+
 ## 1.7.2
 
 - Windows of the AI Integration module (Draft Reply, Summarize, Rephrase) follow the theme. The loading veil (shown while a draft is being rewritten from your instructions) was white over the dark theme and had a square bottom-left corner; it now takes the colour of the window and follows its rounded corners. The separators between drafts and the result boxes (light grey, unreadable text in "Rephrase") are themed too.

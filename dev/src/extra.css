@@ -285,7 +285,7 @@ html[data-at-theme] .conv-info .btn-group button i:before { vertical-align: 0; }
 
 /* ---- sender's logo used as the avatar (Settings > Atelier) ---- */
 html[data-at-theme] .at-from { display: none !important; }
-html[data-at-theme] img.at-fav { object-fit: contain; padding: 20%; box-sizing: border-box; background-color: #fff !important; border-radius: 50%; border: 1px solid var(--at-line); }
+html[data-at-theme] img.at-fav { object-fit: contain; padding: 12%; box-sizing: border-box; background-color: #fff !important; border-radius: 50%; border: 1px solid var(--at-line); }
 
 /* ---- top bar: only the bar itself and the links are painted; a module's rule must not turn the menu items or their lists dark ---- */
 html[data-at-theme] .navbar-default .navbar-nav, html[data-at-theme] .navbar-default .navbar-nav > li, html[data-at-theme] .navbar-default .navbar-header { background: transparent !important; background-image: none !important; }
@@ -522,3 +522,72 @@ html[data-at-glass="on"][data-at-theme="dark"] {
   html[data-at-glass="on"] .btn-primary:not(.disabled):not([disabled]):not(#at-x) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 58%); box-shadow: 0 5px 16px color-mix(in srgb, var(--at-accent) 28%, transparent); }
 }
 @media print { html[data-at-glass="on"] body::before { display: none !important; } }
+
+/* ---- bulk actions bar (shown when conversations are ticked) ----
+   1. Corners: the bar is rounded at both ends. FreeScout hides the first button (the "clear" arrow) on a computer, so the first
+      VISIBLE button is the assignee one; it takes the left curve (it used to stay square while the delete button on the right was round).
+   2. Icons: the glyphs here are <span>s (the rules above only reach <i>), so FreeScout's 2px nudge was still applied. Same centring as the other icon buttons. */
+html[data-at-theme] #conversations-bulk-actions .btn-group > .btn,
+html[data-at-theme] #conversations-bulk-actions .btn-group > .btn-group > .btn { border-radius: 0; }
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear { border-radius: 8px 0 0 8px; }
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .btn:last-child,
+html[data-at-theme] #conversations-bulk-actions > .btn-group > .btn-group:last-child > .btn { border-radius: 0 8px 8px 0; }
+@media (min-width: 1001px) {
+  html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn,
+  html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn-group > .btn { border-radius: 8px 0 0 8px; }
+  html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn:last-child,
+  html[data-at-theme] #conversations-bulk-actions > .btn-group > .conv-checkbox-clear + .btn-group:last-child > .btn { border-radius: 8px; }
+}
+html[data-at-theme] #conversations-bulk-actions .btn:not(.conv-checkbox-clear):not(.hidden) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding-top: 0; padding-bottom: 0; height: 36px; min-height: 36px; vertical-align: top; }
+@media (max-width: 1000px) {
+  html[data-at-theme] #conversations-bulk-actions .btn.conv-checkbox-clear { display: inline-flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; height: 36px; min-height: 36px; vertical-align: top; }
+}
+html[data-at-theme] #conversations-bulk-actions .btn > .glyphicon { top: 0 !important; display: block; flex: none; width: 1em; height: 1em; margin: 0; line-height: 1em !important; vertical-align: middle; }
+html[data-at-theme] #conversations-bulk-actions .btn > .glyphicon:before { display: block; width: 1em; height: 1em; line-height: 1em; vertical-align: 0; text-align: center; }
+html[data-at-theme] #conversations-bulk-actions .btn > .caret { top: 0 !important; margin: 0 !important; flex: none; vertical-align: middle; }
+/* the line user / flag icons carry more ink on their left: optical centring of the icon + arrow pair */
+html[data-at-theme]:not([data-at-icons="off"]) #conversations-bulk-actions .btn:has(> .glyphicon + .caret):not(#at-x) { padding-right: 20px; }
+
+/* ---- phone: the settings + new conversation box in the mailbox bar is centred in the bar ----
+   FreeScout places it 10px from the top for its 30px buttons; Atelier's buttons are 36px, which left it 3px too low
+   (the menu button on the left already sits at 7px). Bar = 50px + 1px border, box = 36px: 7px above and below. */
+@media (max-width: 991px) {
+  html[data-at-theme] .sidebar-2col .sidebar-buttons { top: 7px; right: 12px; }
+}
+
+/* ---- star next to the conversation number: its centre is the centre of the digits (it sat about 2px low with Atelier's icons) ---- */
+html[data-at-theme]:not([data-at-icons="off"]) .conv-numnav .conv-star { top: -1px; }
+
+/* ---- customer settings cog (top right of the customer column and of the customer block on a phone) ----
+   Same exact-box centring as the other icon buttons; the nudge FreeScout applies to its own icon font put the cog 3px low in the grey band. */
+html[data-at-theme] .customer-trigger > a.glyphicon { display: block; width: 16px; height: 16px; margin: 2.5px 0 0; top: 0 !important; line-height: 16px !important; font-size: 16px; }
+html[data-at-theme]:not([data-at-icons="off"]) .customer-trigger > a.glyphicon { margin-top: 2px; }
+html[data-at-theme] .customer-trigger > a.glyphicon:before { display: block; width: 16px; height: 16px; line-height: 16px; vertical-align: 0; text-align: center; }
+
+/* ---- sender logo as avatar: it fills most of the disc (it used to take 60%, a small mark floating in a big white circle) ---- */
+/* padding 12% is set on img.at-fav above */
+
+/* ---- conversation list toggle (the small chevron left of the toolbar): FreeScout paints it pale blue, which was a bright block on the dark theme ---- */
+html[data-at-theme] #conv-list-open:not(#at-x) { background: transparent; border-color: var(--at-line); }
+
+/* ---- new conversation: the e-mail / phone switch is a real control again (it was squeezed to 16px and cut the icons) ---- */
+html[data-at-theme] .conv-switch-button:not(#at-x) { height: 28px; min-height: 28px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; }
+html[data-at-theme] .btn-group > .conv-switch-button:first-child:not(#at-x) { border-radius: 14px 0 0 14px; }
+html[data-at-theme] .btn-group > .conv-switch-button:last-child:not(#at-x) { border-radius: 0 14px 14px 0; }
+
+/* ---- conversation list: the "Waiting since" column is wide enough for its header (it was 9px short, which pushed the table past the window edge and clipped the label and the sort arrow) ---- */
+@media (min-width: 1001px) {
+  html[data-at-theme] .table-conversations col.conv-date:not(#at-x), html[data-at-theme] .table-conversations th.conv-date:not(#at-x), html[data-at-theme] .table-conversations td.conv-date:not(#at-x) { width: 164px; }
+}
+html[data-at-theme] .table-conversations th.conv-date .conv-col-sort { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- conversation toolbar (reply, note, delete, more): the line icons sit on the centre line of the bar (they were 3px low on a computer, 2px on a phone: FreeScout's own nudge) ---- */
+html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action:not(#at-x) { top: -1.8px; }
+@media (max-width: 991px) {
+  html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action:not(#at-x) { top: -.9px; }
+}
+/* the "more" menu is an action inside an action: the glyph carries its own offset (measured so the three dots sit on the centre line too) */
+html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action .conv-action:not(#at-x) { top: -.7px; }
+@media (max-width: 991px) {
+  html[data-at-theme]:not([data-at-icons="off"]) .conv-actions .conv-action .conv-action:not(#at-x) { top: -.9px; }
+}
