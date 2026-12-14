@@ -5,7 +5,9 @@ Bug reports and pull requests are welcome.
 ## Layout
 
 - `Atelier/` is the module itself, exactly what ends up in `Modules/Atelier`.
-- `dev/src/` holds the CSS layers; `python3 dev/assemble.py` rebuilds `Atelier/Public/css/atelier.css`. Commit both.
+- `dev/src/skin.css` is Atelier's own stylesheet. `dev/src/native.css` is generated: never edit it by hand.
+- After a FreeScout release that changes its design: `python3 dev/recolor.py /path/to/freescout`.
+- `python3 dev/assemble.py` rebuilds `Atelier/Public/css/atelier.css`. Commit the sources and the result.
 - `docs/screenshots/` are the images used in the README.
 
 ## Releasing

@@ -63,7 +63,7 @@
                     <option value="{{ $k }}" @if ($opt('theme_default', 'auto') == $k) selected @endif>{{ $label }}</option>
                 @endforeach
             </select>
-            <p class="form-help">{{ __('Each agent can change it with the contrast button in the top bar.') }}</p>
+            <p class="form-help">{{ __('Each agent can change it from the Appearance menu in the top bar.') }}</p>
         </div>
     </div>
 
@@ -76,7 +76,7 @@
                     <span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,{{ $pl[1] }} 50%,{{ $pl[2] }} 50%);border:1px solid #bbb;vertical-align:-4px"></span> {{ $pl[0] }}
                 </label>
             @endforeach
-            <p class="form-help">{{ __('Neutral tones for the light and dark themes. Each agent can pick another one from the contrast button in the top bar.') }}</p>
+            <p class="form-help">{{ __('Neutral tones for the light and dark themes. Each agent can pick another one from the Appearance menu in the top bar.') }}</p>
         </div>
     </div>
 
@@ -127,13 +127,6 @@
                 <option value="on" @if ($opt('glass_default', 'off') === 'on') selected @endif>{{ __('Liquid glass') }}</option>
             </select>
             <p class="form-help">{{ __('Liquid glass: translucent, blurred surfaces (top bar, cards, menus, dialogs) over a soft background in your accent colour. Needs a recent browser, and switches itself off when the device asks for reduced transparency. Each agent can change it from the top bar.') }}</p>
-        </div>
-    </div>
-
-    <div class="form-group">
-        <div class="col-sm-6 col-sm-offset-2">
-            <label class="checkbox-inline"><input type="checkbox" name="icons_modern" value="1" @if ($opt('icons_modern', '1') === '1') checked @endif> {{ __('Modern line icons') }}</label>
-            <p class="form-help">{{ __('Replaces the standard FreeScout icons with fine line icons. Untick to get the original icons back.') }}</p>
         </div>
     </div>
 
@@ -225,8 +218,10 @@
     @endforeach
     <div class="form-group">
         <div class="col-sm-6 col-sm-offset-2">
-            <label class="checkbox-inline"><input type="checkbox" name="logo_keep" value="1" @if ($opt('logo_keep', '0') === '1') checked @endif> {{ __('Keep the default logo\'s own colours in the light theme') }}</label>
-            <p class="form-help">{{ __('By default, without an uploaded logo, the standard white FreeScout logo is darkened on the light bar so that it stays visible.') }}</p>
+            <label class="checkbox-inline"><input type="checkbox" name="logo_keep" value="1" @if ($opt('logo_keep', '0') === '1') checked @endif> {{ __('Keep the logo\'s own colours in the light theme') }}</label>
+            <p class="form-help">{{ __('By default, a white logo (set in the Customization module, for instance) is darkened on the light bar so that it stays visible.') }}</p>
+            <label class="checkbox-inline"><input type="checkbox" name="nav_keep" value="1" @if ($opt('nav_keep', '0') === '1') checked @endif> {{ __('Keep the top bar colour set by another module') }}</label>
+            <p class="form-help">{{ __('By default the top bar follows the theme (light or dark), even if the Customization module or your own CSS paints it another colour. Tick to keep that colour: text and logo then adapt to it.') }}</p>
             <p class="form-help">{{ __('PNG, JPG, GIF, WEBP or SVG, 1 MB maximum. With only one logo, it is inverted automatically in the other theme (fine for single-colour logos). Without any logo, the usual FreeScout logo is kept.') }}</p>
         </div>
     </div>
@@ -238,6 +233,14 @@
         <div class="col-sm-6">
             <textarea name="extra_css" rows="8" class="form-control input-sized-lg" style="font-family:monospace;font-size:12px" placeholder="html[data-at-theme=&quot;dark&quot;] .my-module-button { color: #fff; }">{{ $opt('extra_css', '') }}</textarea>
             <p class="form-help">{{ __('Loaded after the theme. To fix a third-party module in one theme only, prefix the selector with html[data-at-theme="dark"] or html[data-at-theme="light"].') }}</p>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="col-sm-2 control-label">{{ __('Custom JS') }}</label>
+        <div class="col-sm-6">
+            <textarea name="extra_js" rows="8" class="form-control input-sized-lg" spellcheck="false" style="font-family:monospace;font-size:12px" placeholder="document.querySelectorAll('.my-module select').forEach(function (s) { /* ... */ });">{{ $opt('extra_js', '') }}</textarea>
+            <p class="form-help">{{ __('JavaScript run on every page, for every signed-in agent, once the page is loaded (jQuery is available as $). Only administrators can change it. It is not part of exports. A mistake in it is written to the browser console and does not break the theme.') }}</p>
         </div>
     </div>
 

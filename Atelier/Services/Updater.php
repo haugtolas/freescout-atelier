@@ -258,6 +258,9 @@ class Updater
             if ($expected !== null && $m['version'] !== $expected) {
                 return self::fail('The archive version ('.$m['version'].') does not match the release ('.$expected.').');
             }
+            if (!empty($m['requiredAppVersion']) && version_compare((string)config('app.version'), (string)$m['requiredAppVersion'], '<')) {
+                return self::fail('Atelier '.$m['version'].' needs FreeScout '.$m['requiredAppVersion'].' or newer: update FreeScout first.');
+            }
             if (!version_compare($m['version'], self::current(), '>')) {
                 return self::fail('This version ('.$m['version'].') is not newer than the installed one ('.self::current().').');
             }

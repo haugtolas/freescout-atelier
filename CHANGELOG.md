@@ -1,5 +1,44 @@
 # Changelog
 
+## 2.0.0
+
+Rebuilt for the new design of FreeScout 1.8.255. **Needs FreeScout 1.8.255 or newer**: update FreeScout first (on an older version Atelier 2 stays inactive).
+
+- Atelier now works with FreeScout's own design and its own dark mode instead of repainting the former interface: one stylesheet generated from FreeScout's, tinted with your ambiance and accent.
+- One switch: FreeScout's "Appearance" menu (Light, Dark, Match my device) drives the theme. Atelier's choices (e-mail display, ambiance, density, surfaces) are in the same menu. The separate contrast button is gone, and each agent's former choice is carried over.
+- Removed: the "Modern line icons" option (FreeScout now ships line icons) and the light-theme guards that the old interface needed.
+- E-mails in dark mode: plain messages blend into the page, coloured ones are adapted, and a white background set by the sender no longer turns into a black block.
+- The standard blue FreeScout logo is left untouched; custom white logos are still made visible on the light bar.
+- Fixed on phones and small tablets: in FreeScout's dark mode, cell borders ran across the text of the conversation list.
+- Dialogs use a neutral veil instead of a blue one.
+- Long labels are no longer cut: folder names, the "Mailbox Settings" button, the "Waiting Since" column, the assignee button.
+- Dark top bar (Customization module): menu text stays readable and a white logo stays visible in the light theme.
+- The top bar follows the theme again (light in the light theme, dark in the dark one), even when the Customization module or your CSS paints it black. New option "Keep the top bar colour set by another module" for those who want the opposite.
+- A custom logo keeps its own shape: FreeScout rounds every logo like its own blue tile, which cropped square and wide logos.
+- Icons are centred in every browser. FreeScout places its icons with `vertical-align: middle`, which depends on the font metrics and puts them too low in Safari (settings and modules menus, round badges, buttons). Atelier draws small icons without that dependency, centres the icons of the side menus on their row, and measures the real rendering to correct any icon, round badge or pill that is still off its box, including those of other modules. Round or square badges that are themselves the icon element (the teams list) are centred with flex.
+- Tag pills keep a border of their own colour instead of the accent blue.
+- The administrator badge on the users cards is no longer stuck in the corner.
+- The open or active item of the top bar keeps Atelier's colours even when a module defines its own menu variables.
+- New "Custom JS" setting, next to Extra CSS: administrators can add their own JavaScript without editing any file on the server. It runs on every page for signed-in agents once the page is loaded, is served as a separate file, and an error in it only reaches the browser console. It is not part of exports.
+- The "Normal" priority in the priority menu is a clear ring in both themes (it was nearly invisible, mostly in dark).
+- The sender logo in the conversation list is drawn like the one in the conversation: round, instead of a square inside a circle.
+- Text editor: the frame, the tool bar, the footer and the send button share one radius, so the bottom corners (including the send button's) are rounded like the top ones.
+- Sender logos are fitted in their circle: transparent margins and white backgrounds are cut away and the real content is centred; a full-bleed picture fills the circle. Same rule in the list, the conversation and the customer card.
+- The mailbox picture (image, SVG, even an SVG that carries letters) fills its whole round avatar (52 px) instead of floating small inside a dark frame; a font icon is centred in it.
+- The conversation toolbar keeps FreeScout's own geometry for every action, including those added by modules (snooze, follow...): none sits higher than the others.
+- The picture or button a module puts in the mailbox header (a mailbox icon, an info button) is a round avatar beside the name, ringed in the mailbox colour, instead of a square floating at the right.
+- Text that cannot be read on its background is corrected in both themes, on every page: a module's dark-blue title on the dark page (Reports), white on white. Only text below a 2.6 contrast ratio is touched.
+- The icons of the conversation toolbar (reply, note, delete, tags, more) stay on the middle line of the bar: the buttons are 34 px high but the bar keeps its original height, and padded click areas are left to FreeScout's own geometry.
+- Sender logos are back in the conversation list (and in search results), not only in the message and the customer card. Sub-domains such as bounces.shop.com use the company's own logo.
+- Top bar: the name next to the logo no longer collides with the first menu, and the open/active menu item stays readable whatever CSS another module adds.
+- The buttons above a conversation (assignee, status, priority) are rebuilt: icon, label and arrow on one line, same height, same style.
+- Customer column: long labels such as the spam-filter badge wrap instead of widening the page; the small info icon sits next to it.
+- E-mails in dark mode: a transparent logo drawn in dark ink is no longer left dark on the dark page; white lands exactly on the page tone.
+- The compact density works again with the new design (sidebar, list and message headers).
+- A module button in the mailbox header is shown small, in the corner.
+- Settings, profile and status pages fit next to their menu on narrower screens.
+- The built-in updater now refuses a release that needs a newer FreeScout.
+
 ## 1.7.3
 
 - Bar shown when conversations are ticked (assignee, status, merge, delete): rounded at both ends (the left end was square while the right end was round), and the icons are centred in their buttons (they sat 2-3 px low).

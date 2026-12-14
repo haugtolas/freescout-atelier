@@ -26,7 +26,8 @@ class AtelierServiceProvider extends ServiceProvider
 
     public static function disabled()
     {
-        return is_file(storage_path('app/atelier.disabled'));
+        // Atelier 2 is made for the design of FreeScout 1.8.255: on an older version it stays out of the way
+        return is_file(storage_path('app/atelier.disabled')) || version_compare((string)config('app.version'), '1.8.255', '<');
     }
 
     public function boot()
@@ -105,15 +106,16 @@ class AtelierServiceProvider extends ServiceProvider
                     .'<meta name="atelier-density" content="'.e(self::opt('density_default', 'comfortable')).'">'."\n"
                     .'<meta name="atelier-glass" content="'.(self::opt('glass_default', 'off') === 'on' ? 'on' : 'off').'">'."\n"
                     .$stampsMeta
-                    .'<meta name="atelier-icons" content="'.(self::opt('icons_modern', '1') === '1' ? '1' : '0').'">'."\n"
                     .'<meta name="atelier-logo-auto" content="'.((!self::logoPath('light') && !self::logoPath('dark') && self::opt('logo_keep', '0') !== '1') ? '1' : '0').'">'."\n"
                     .(self::opt('sender_logos', '1') === '1' ? '<meta name="atelier-logos" content="'.e(route('atelier.favicon', ['domain' => 'example.com'])).'">'."\n" : '')
+                    .'<meta name="atelier-nav-keep" content="'.(self::opt('nav_keep', '0') === '1' ? '1' : '0').'">'."\n"
                     .'<meta name="atelier-hide-toggle" content="'.(self::opt('hide_other_toggle', '1') === '1' ? '1' : '0').'">'."\n"
                     .($mbx ? '<meta name="atelier-mbx-map" content="'.e(json_encode(array_map(['Modules\\Atelier\\Http\\Controllers\\AtelierController', 'accentToken'], $mbx))).'">'."\n"
                         .'<meta name="atelier-mbx" content="'.(int)self::currentMailboxId().'">'."\n" : '')
                     .'<meta name="atelier-l10n" content="'.e(json_encode($l10n, JSON_UNESCAPED_UNICODE)).'">'."\n"
                     .'<script src="'.asset($base.'/js/theme.js').'?v='.$js.'"></script>'."\n"
                     .'<link rel="stylesheet" href="'.asset($base.'/css/atelier.css').'?v='.$css.'">'."\n"
+                    .(\Auth::check() && trim((string)\Option::get('atelier.extra_js', '')) !== '' ? '<script src="'.route('atelier.extrajs', ['v' => substr(md5((string)\Option::get('atelier.extra_js', '')), 0, 10)]).'" defer></script>'."\n" : '')
                     .'<style id="atelier-vars">'.str_ireplace('</style', '', \Modules\Atelier\Http\Controllers\AtelierController::css()).'</style>'."\n";
                 echo $out;
             } catch (\Throwable $e) {

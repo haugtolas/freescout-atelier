@@ -1,14 +1,12 @@
-/* Atelier: light / dark / auto theme + e-mail display.
-   Loaded in <head> (external file) so that the theme is applied before the first paint.
-   Per-browser choices in localStorage: at-theme (auto|light|dark), at-mail (adapted|paper). */
+/* Atelier: ambiance, accent and e-mail display on top of FreeScout's own light / dark mode.
+   Loaded in <head> (external file) so that everything is applied before the first paint.
+   The theme itself (light, dark, match my device) is FreeScout's "Appearance" choice, kept in its fs_color_mode cookie.
+   Per-browser choices in localStorage: at-mail (adapted|paper), at-palette, at-density, at-glass. */
 (function () {
     var root = document.documentElement;
     var DARK_TOKEN = /(^|[^a-z0-9])(dark|night)([-_ ]?(mode|theme|skin|ui))?($|[^a-z0-9])/i;
-    var DARK_SAFE = /(link|table|btn|text|bg|navbar|label)-dark|dark-header|dark-?(green|blue|red)/i;
-    /* some dark-mode modules switch on a bare ".dm" class (".dm .navbar-default {...}"); FreeScout's own ".dm-scrollable" is not one */
-    var DM_SEL = /(^|[\s,>+~(])\.dm(?![\w-])/;
-    var ATTRS = ['data-theme', 'data-bs-theme', 'data-color-scheme', 'data-color-mode', 'data-mode', 'data-dark', 'theme', 'color-scheme'];
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var MODES = ['light', 'dark', 'auto'];
 
     function meta(name, def) {
         var m = document.querySelector('meta[name="' + name + '"]');
@@ -16,6 +14,18 @@
     }
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+    function cookie() {
+        var m = /(?:^|;\s*)fs_color_mode=(light|dark|auto)/.exec(document.cookie);
+        return m ? m[1] : null;
+    }
+    function setCookie(v, age) {
+        document.cookie = 'fs_color_mode=' + v + '; path=/; max-age=' + age + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    }
+    function nativeMode() {
+        var a = root.getAttribute('data-fs-mode');
+        return MODES.indexOf(a) > -1 ? a : (cookie() || 'light');
+    }
 
     /* A default changed in Settings > Atelier applies to everyone once: a personal choice made before that change is dropped */
     (function dropStale() {
@@ -27,14 +37,26 @@
         for (var k in keys) {
             if (st[k] && seen[k] !== st[k]) {
                 try { localStorage.removeItem(keys[k]); } catch (e) {}
+                if (k === 'theme') { setCookie('', 0); }
                 seen[k] = st[k]; changed = true;
             }
         }
         if (changed) { put('at-stamps', JSON.stringify(seen)); }
     })();
 
+    /* First visit: the agent's former Atelier choice, else the administrator's default, becomes FreeScout's choice */
+    (function () {
+        var m = cookie();
+        if (!m) {
+            m = get('at-theme');
+            if (MODES.indexOf(m) < 0) { m = meta('atelier-theme', 'auto'); }
+            setCookie(m, 31536000);
+        }
+        root.setAttribute('data-fs-mode', m);
+    })();
+
     var ovr = null; /* live preview from Settings > Atelier: {theme, palette, density, accent} */
-    function themeMode() { if (ovr && ovr.theme) { return ovr.theme; } var s = get('at-theme'); return (s === 'auto' || s === 'light' || s === 'dark') ? s : meta('atelier-theme', 'auto'); }
+    function themeMode() { if (ovr && ovr.theme) { return ovr.theme; } return nativeMode(); }
     function mailMode() { var s = get('at-mail'); return (s === 'adapted' || s === 'paper') ? s : meta('atelier-mail', 'adapted'); }
 
     var PALS = ['graphite', 'ardoise', 'minuit', 'foret', 'sable'];
@@ -67,48 +89,6 @@
         }
     }
 
-    /* printing: always light (white paper, least ink), whatever the screen theme. The print view of a conversation
-       (?print=1) is light from the start; the browser's Print command flips the page just for the print job. */
-    var printing = false, lastDark = null;
-    /* Safari can leave parts of the page painted with the previous theme after the theme flips (the system switching
-       at sunrise, a page restored from the back/forward cache): a short opacity change makes it repaint everything */
-    function repaint() {
-        var b = document.body;
-        if (!b) { return; }
-        b.style.setProperty('opacity', '0.995');
-        void b.offsetHeight;
-        var done = function () { b.style.removeProperty('opacity'); };
-        if (window.requestAnimationFrame) { requestAnimationFrame(function () { requestAnimationFrame(done); }); } else { setTimeout(done, 50); }
-    }
-    function printMode() { return printing || /[?&]print=/.test(location.search || ''); }
-    function apply() {
-        var m = themeMode();
-        var dark = !printMode() && (m === 'dark' || (m === 'auto' && mq && mq.matches));
-        root.setAttribute('data-at-theme', dark ? 'dark' : 'light');
-        if (lastDark !== null && lastDark !== dark) { repaint(); }
-        lastDark = dark;
-        root.setAttribute('data-at-mail', mailMode());
-        root.setAttribute('data-at-palette', palMode());
-        root.setAttribute('data-at-density', denMode());
-        root.setAttribute('data-at-glass', glassMode());
-        root.setAttribute('data-at-icons', meta('atelier-icons', '1') === '1' ? 'modern' : 'off');
-        root.style.setProperty('color-scheme', dark ? 'dark' : 'light', 'important');
-        stripForeign();
-        applyAccentPreview(dark);
-        mbxPage();
-        syncBrowserChrome(dark);
-        if (dark) { clearLight(); schedGuard(); } else { clearGuard(); schedLight(); }
-        var items = document.querySelectorAll('.at-theme-menu a[data-at-theme], .at-theme-menu a[data-at-mail], .at-theme-menu a[data-at-pal], .at-theme-menu a[data-at-density], .at-theme-menu a[data-at-glass]');
-        for (var i = 0; i < items.length; i++) {
-            var a = items[i], on;
-            if (a.hasAttribute('data-at-theme')) { on = a.getAttribute('data-at-theme') === m; }
-            else if (a.hasAttribute('data-at-mail')) { on = a.getAttribute('data-at-mail') === mailMode(); }
-            else if (a.hasAttribute('data-at-pal')) { on = a.getAttribute('data-at-pal') === palMode(); a.classList.toggle('at-sel', on); }
-            else if (a.hasAttribute('data-at-glass')) { on = a.getAttribute('data-at-glass') === glassMode(); }
-            else { on = a.getAttribute('data-at-density') === denMode(); }
-            if (!a.hasAttribute('data-at-pal')) { a.parentNode.classList.toggle('at-on', on); }
-        }
-    }
     /* ---- per-mailbox accent: [data-at-mbx-accent] on <html> (mailbox pages) and on dashboard cards; colours come from vars.css ---- */
     var MBX = null;
     function mbxMap() {
@@ -136,57 +116,168 @@
         var set = ovr.accent[dark ? 'dark' : 'light'];
         for (i = 0; i < names.length; i++) { root.style.setProperty(names[i], set[i]); }
     }
+    /* The top bar can be painted by another module or by extra CSS: text and logo follow its real colour */
+    function navKeep() { return meta('atelier-nav-keep', '0') === '1'; }
+    function navTone() {
+        var bar = document.querySelector('.navbar-default');
+        if (!bar || !navKeep()) { return; }
+        var c = rgbOf(getComputedStyle(bar).backgroundColor);
+        var tone = c && c.a > 0.5 && lum(c) < 0.3 ? 'dark' : 'light';
+        if (root.getAttribute('data-at-nav') !== tone) { root.setAttribute('data-at-nav', tone); }
+        if (get('at-nav') !== tone) { put('at-nav', tone); }
+        if (tone === 'dark') {
+            var img = bar.querySelector('.navbar-brand:not(.logo-standard) img');
+            if (img) { markInk(img); }
+        }
+    }
+
+    /* A module's lone icon button in the mailbox header is brought to the size and place of the others */
+    /* the text of an element, leaving out what is drawn inside an <svg> (an icon can carry letters) */
+    function plainText(el) {
+        if (!el.querySelector) { return ''; }
+        var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, t = '';
+        while ((n = w.nextNode())) { if (!(n.parentNode.closest && n.parentNode.closest('svg'))) { t += n.nodeValue; } }
+        return t.trim();
+    }
+    function sideButtons() {
+        var bar = document.querySelector('.sidebar-2col');
+        if (!bar) { return; }
+        var title = bar.querySelector('.sidebar-title');
+        var top = bar.getBoundingClientRect().top, els = bar.querySelectorAll('a, button, i, span, img, svg, div'), got = 0;
+        for (var i = 0; i < els.length && got < 3; i++) {
+            var el = els[i];
+            if (el.classList.contains('at-side-ic') || el.closest('.at-side-ic, .sidebar-menu, .sidebar-buttons, .dropdown-menu, .sidebar-new-conv, .sidebar-title-real, .sidebar-title-email')) { continue; }
+            if (plainText(el) !== '' || el.querySelector('.caret') || el.classList.contains('caret')) { continue; }
+            var st = getComputedStyle(el), r = el.getBoundingClientRect();
+            if (st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) { continue; }
+            if (r.width < 14 || r.width > 80 || r.height < 14 || r.height > 80 || r.top - top > 120) { continue; }
+            /* a link around the picture counts as the picture */
+            var host = el;
+            while (title && host.parentElement && host.parentElement !== title && title.contains(host.parentElement) && plainText(host.parentElement) === '') { host = host.parentElement; }
+            host.classList.add('at-side-ic');
+            var hasPic = !!host.querySelector('img, svg, picture, canvas') || host.tagName === 'IMG' || host.tagName === 'svg' || getComputedStyle(host).backgroundImage !== 'none' || getComputedStyle(el).backgroundImage !== 'none';
+            if (hasPic) { host.classList.add('at-side-img'); }
+            got++;
+        }
+    }
+
+    /* ---- icons and pills that are not centred in their box (the browser's own font metrics decide, so it is measured here) ---- */
+    var alignTimer = null, alignOff = get('at-noalign') === '1';
+    function textUnion(root) {
+        var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, u = null;
+        while ((n = w.nextNode())) {
+            if (!/\S/.test(n.nodeValue) || (n.parentNode.closest && n.parentNode.closest('.glyphicon, .caret, script, style'))) { continue; }
+            var rg = document.createRange(); rg.selectNodeContents(n);
+            var r = rg.getBoundingClientRect();
+            if (!r.width || !r.height) { continue; }
+            u = u ? { top: Math.min(u.top, r.top), bottom: Math.max(u.bottom, r.bottom) } : { top: r.top, bottom: r.bottom };
+        }
+        return u;
+    }
+    function resetAlign() {
+        var f = document.querySelectorAll('[data-at-tr]');
+        for (var i = 0; i < f.length; i++) { f[i].style.translate = ''; f[i].removeAttribute('data-at-tr'); }
+        var p = document.querySelectorAll('[data-at-pp]');
+        for (var j = 0; j < p.length; j++) { var o = p[j].getAttribute('data-at-pp').split('|'); p[j].style.paddingTop = o[0]; p[j].style.paddingBottom = o[1]; p[j].removeAttribute('data-at-pp'); }
+        var d = document.querySelectorAll('[data-at-al]');
+        for (var k = 0; k < d.length; k++) { d[k].removeAttribute('data-at-al'); }
+    }
+    /* tells the small empty icons from the round or square badges that are themselves the icon element */
+    function markGlyphs() {
+        var els = document.querySelectorAll('.glyphicon:not([data-at-gk])');
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i], r = el.getBoundingClientRect();
+            if (!r.width || !r.height) { continue; }
+            el.setAttribute('data-at-gk', '1');
+            if (el.closest('#conv-toolbar')) { continue; }
+            if (/\S/.test(el.textContent || '') || el.querySelector('*:not(.caret)')) { continue; }
+            var cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 14;
+            if (r.width <= fs * 1.8 && r.height <= fs * 2.6) { el.classList.add('at-gi'); continue; }
+            /* only a drawn badge (round or square, with its own colour or border) is centred as a whole: padded click areas such as the toolbar actions keep FreeScout's own geometry */
+            var bgc = rgbOf(cs.backgroundColor), drawn = (bgc && bgc.a > 0.05) || parseFloat(cs.borderTopWidth) > 0;
+            if (drawn && !el.matches('a, button, .btn, [role="button"], .conv-action') && r.width <= 260 && r.height <= 260 && cs.position !== 'absolute') {
+                el.classList.add('at-gc', /^inline/.test(cs.display) ? 'at-ifl' : 'at-fl');
+                var pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+                if (Math.abs(pt - pb) > 0.5) {
+                    el.style.setProperty('padding-top', ((pt + pb) / 2) + 'px', 'important');
+                    el.style.setProperty('padding-bottom', ((pt + pb) / 2) + 'px', 'important');
+                }
+            }
+        }
+    }
+    function alignIcons() {
+        if (alignOff || printMode()) { return; }
+        markGlyphs();
+        var icons = document.querySelectorAll('.glyphicon.at-gi:not([data-at-al])'), done = 0;
+        for (var i = 0; i < icons.length && done < 500; i++) {
+            var el = icons[i], p = el.parentElement;
+            if (!p || el.closest('.note-editor, .select2-container, [contenteditable="true"], .tooltip, .at-mail')) { continue; }
+            var r = el.getBoundingClientRect();
+            if (!r.width || !r.height) { continue; }
+            el.setAttribute('data-at-al', '1'); done++;
+            var mid = r.top + r.height / 2, t = textUnion(p);
+            if (!t) {
+                /* an icon alone in a box (round badge, square button): the middle of the box */
+                var sole = true, withCaret = false;
+                for (var k = 0; k < p.children.length; k++) {
+                    var kid = p.children[k];
+                    if (kid === el) { continue; }
+                    if (kid.classList.contains('caret') || kid.classList.contains('glyphicon')) { withCaret = true; } else { sole = false; }
+                }
+                var b = p.getBoundingClientRect(), pcs = getComputedStyle(p), pbg = rgbOf(pcs.backgroundColor);
+                if (!sole || b.height < 16 || b.height > 120 || p.tagName === 'BODY') { continue; }
+                if (!((pbg && pbg.a > 0.05) || parseFloat(pcs.borderTopWidth) > 0)) { continue; }   /* a padded click area keeps its own geometry */
+                var dy = mid - (b.top + b.height / 2), dx = withCaret ? 0 : (r.left + r.width / 2) - (b.left + b.width / 2);
+                if (Math.abs(dy) < 0.8 && Math.abs(dx) < 0.8) { continue; }
+                if (Math.abs(dy) < 14 && Math.abs(dx) < 14) { el.style.translate = (-dx) + 'px ' + (-dy) + 'px'; el.setAttribute('data-at-tr', '1'); }
+                continue;
+            }
+            /* an icon beside a text: same middle line */
+            var d = mid - (t.top + t.bottom) / 2;
+            if (Math.abs(d) > 0.8 && Math.abs(d) < 12) { el.style.translate = '0 ' + (-d) + 'px'; el.setAttribute('data-at-tr', '1'); }
+        }
+    }
+    /* a tag drawn with its own colours keeps a border of that colour instead of the accent */
+    function tagBorders() {
+        var els = document.querySelectorAll('.btn-bordered:not([data-at-tb])');
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i], cs = getComputedStyle(el), bg = rgbOf(cs.backgroundColor);
+            el.setAttribute('data-at-tb', '1');
+            if (bg && bg.a > 0.05 && !el.matches(':hover, :focus')) { el.style.setProperty('border-color', 'color-mix(in srgb, currentColor 38%, transparent)'); }
+        }
+    }
+    function alignPills() {
+        if (alignOff || printMode()) { return; }
+        var els = document.querySelectorAll('a, span, div, li, label, b, small, em'), n = 0;
+        for (var i = 0; i < els.length && n < 600; i++) {
+            var el = els[i];
+            if (el.hasAttribute('data-at-pp') || el.hasAttribute('data-at-pl') || el.closest('.navbar, .dropdown-menu, .select2-container, .note-editor, .at-mail, .modal-backdrop, .tooltip, .conv-info, .conv-row, .sidebar-menu, #at-settings') ) { continue; }
+            var len = (el.textContent || '').trim().length;
+            if (!len || len > 60 || el.querySelector('div, p, ul, ol, table, h1, h2, h3, h4, form, input, select, textarea, img, svg')) { continue; }
+            var r = el.getBoundingClientRect();
+            if (r.height < 18 || r.height > 70 || r.width < 18 || r.width > 460) { continue; }
+            var cs = getComputedStyle(el);
+            if (cs.display === 'inline' || parseFloat(cs.borderTopLeftRadius) < 5) { continue; }
+            var bg = rgbOf(cs.backgroundColor), hasBox = (bg && bg.a > 0.04) || parseFloat(cs.borderTopWidth) > 0;
+            if (!hasBox) { continue; }
+            n++;
+            el.setAttribute('data-at-pl', '1');
+            var rg = document.createRange(); rg.selectNodeContents(el);
+            var u = rg.getBoundingClientRect();
+            if (!u.height) { continue; }
+            var d = (u.top + u.height / 2) - (r.top + r.height / 2);
+            if (Math.abs(d) > 0.8 && Math.abs(d) < 8) {
+                var pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+                el.setAttribute('data-at-pp', el.style.paddingTop + '|' + el.style.paddingBottom);
+                el.style.setProperty('padding-top', Math.max(0, pt - d) + 'px', 'important');
+                el.style.setProperty('padding-bottom', Math.max(0, pb + d) + 'px', 'important');
+            }
+        }
+    }
+    function alignAll() { try { alignIcons(); tagBorders(); alignPills(); } catch (e) { window.console && console.error('Atelier:', e); } }
+    function schedAlign(ms) { if (alignTimer) { clearTimeout(alignTimer); } alignTimer = setTimeout(function () { alignTimer = null; alignAll(); }, ms || 120); }
+
     window.Atelier = { preview: function (o) { ovr = o || null; apply(); } };
-
-    /* ---- watchdog: the accent / mailbox colours live in <style id="atelier-vars"> and the theme in atelier.css. If another
-       script (a second dark-mode module, an extension) removes or empties them, put them back at once. ---- */
-    (function () {
-        var savedCss = null, savedHref = null;
-        function snap() {
-            var s = document.getElementById('atelier-vars');
-            if (s && s.textContent) { savedCss = s.textContent; }
-            var l = document.querySelector('link[rel="stylesheet"][href*="atelier.css"]');
-            if (l) { savedHref = l.getAttribute('href'); }
-        }
-        function restore() {
-            if (!document.head) { return; }
-            var s = document.getElementById('atelier-vars');
-            if (savedCss && (!s || !s.textContent)) {
-                if (!s) { s = document.createElement('style'); s.id = 'atelier-vars'; document.head.appendChild(s); }
-                s.textContent = savedCss;
-            }
-            if (savedHref && !document.querySelector('link[rel="stylesheet"][href*="atelier.css"]')) {
-                var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = savedHref; document.head.insertBefore(l, document.head.firstChild);
-            }
-        }
-        function start() {
-            snap();
-            if (window.MutationObserver) {
-                new MutationObserver(function () { snap(); restore(); }).observe(document.head, { childList: true, subtree: true, characterData: true });
-            }
-            window.addEventListener('pageshow', function () { snap(); restore(); });
-        }
-        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
-    })();
-
-    apply();
-    if (mq && mq.addEventListener) { mq.addEventListener('change', apply); }
-    window.addEventListener('pageshow', function (e) { if (e.persisted) { apply(); repaint(); } });
-    (function () {
-        function on() { if (!printing) { printing = true; apply(); } }
-        function off() { if (printing) { printing = false; apply(); } }
-        window.addEventListener('beforeprint', on);
-        window.addEventListener('afterprint', off);
-        try { /* Safari / older engines: the print media query changes when the print preview opens */
-            var pm = window.matchMedia('print');
-            var h = function (e) { if (e.matches) { on(); } else { off(); } };
-            if (pm.addEventListener) { pm.addEventListener('change', h); } else if (pm.addListener) { pm.addListener(h); }
-        } catch (e) {}
-    })();
-
-    var L = {};
-    function t(k) { return L[k] || k; }
-
 
     /* ---- contrast guard (dark theme) ----
        Third-party modules ship their own light boxes (white background, light-grey text). Their CSS is not known to the
@@ -223,11 +314,8 @@
     function runGuard() {
         guardTimer = null;
         if (root.getAttribute('data-at-theme') !== 'dark') { return; }
-        var app = document.getElementById('app') || document.body;
-        if (!app) { schedGuard(); return; }
-        /* dialogs are added to <body>, outside the page wrapper: they get the same treatment */
-        var scopes = [app], dlg = document.querySelectorAll('.modal'), flippedRoots = [], n = 0;
-        for (var k = 0; k < dlg.length; k++) { if (!app.contains(dlg[k])) { scopes.push(dlg[k]); } }
+        /* FreeScout itself is dark-aware: only the places where modules add their own boxes are checked */
+        var scopes = document.querySelectorAll('.conv-sidebar-block, .modal, #conv-toolbar ~ .conv-block-module'), flippedRoots = [], n = 0;
         for (var si = 0; si < scopes.length; si++) {
             var els = scopes[si].querySelectorAll('*:not([data-at-seen])');
             for (var i = 0; i < els.length && n < 6000; i++, n++) {
@@ -238,6 +326,47 @@
             }
         }
         for (var j = 0; j < flippedRoots.length; j++) { guardText(flippedRoots[j]); }
+    }
+    /* text whose colour is lost on its background (a module's dark-blue title on the dark page, white on white) */
+    function relLum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+    function contrastOf(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+    var ccTimer = null;
+    function effectiveBg(el) {
+        for (var p = el; p && p.nodeType === 1; p = p.parentElement) {
+            var cs = getComputedStyle(p);
+            if (cs.backgroundImage !== 'none') { return null; }
+            var c = rgbOf(cs.backgroundColor);
+            if (c && c.a >= 0.5) { return c; }
+            if (c && c.a > 0.02) { return null; }
+        }
+        return rgbOf(getComputedStyle(root).getPropertyValue('--at-page')) || rgbOf(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
+    }
+    function runContrast() {
+        ccTimer = null;
+        if (printMode()) { return; }
+        var app = document.getElementById('app') || document.body, els = app.querySelectorAll('*:not([data-at-cc])'), n = 0;
+        for (var i = 0; i < els.length && n < 5000; i++, n++) {
+            var el = els[i];
+            el.setAttribute('data-at-cc', '0');
+            if (el.matches(SKIP) || el.closest('.at-mail, .note-editor, .select2-container, .tooltip, .at-pv, #at-settings .at-sw, .conv-customer-avatar, .navbar-brand')) { continue; }
+            var own = false;
+            for (var k = 0; k < el.childNodes.length; k++) { if (el.childNodes[k].nodeType === 3 && /\S/.test(el.childNodes[k].nodeValue)) { own = true; break; } }
+            if (!own) { continue; }
+            var cs = getComputedStyle(el);
+            if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity < 0.5) { continue; }
+            var c = rgbOf(cs.color), bg = effectiveBg(el);
+            if (!c || !bg || c.a < 0.5) { continue; }
+            if (contrastOf(c, bg) < 2.6) {
+                var blue = sat(c) > 0.3 && c.b > c.r && c.b >= c.g;
+                el.style.setProperty('color', blue ? 'var(--at-link)' : 'var(--at-text)', 'important');
+                el.setAttribute('data-at-cc', '1');
+            }
+        }
+    }
+    function schedContrast(ms) { if (!ccTimer) { ccTimer = setTimeout(runContrast, ms || 200); } }
+    function resetContrast() {
+        var f = document.querySelectorAll('[data-at-cc]');
+        for (var i = 0; i < f.length; i++) { if (f[i].getAttribute('data-at-cc') === '1') { f[i].style.removeProperty('color'); } f[i].removeAttribute('data-at-cc'); }
     }
     function schedGuard() { if (!guardTimer) { guardTimer = setTimeout(runGuard, 150); } }
     function clearGuard() {
@@ -252,7 +381,7 @@
     /* ---- hide the switch of another dark-mode module (the theme is Atelier's) ---- */
     function hideOtherToggle() {
         if (meta('atelier-hide-toggle', '1') !== '1') { return; }
-        var lis = document.querySelectorAll('.navbar .navbar-nav > li:not(.at-theme-li):not(.at-hidden)');
+        var lis = document.querySelectorAll('.navbar .navbar-nav > li:not(.nav-appearance):not(.nav-search):not(.web-notifications):not(.at-hidden)');
         for (var i = 0; i < lis.length; i++) {
             var li = lis[i];
             if (li.querySelector('.dropdown-menu')) { continue; }
@@ -263,57 +392,90 @@
         }
     }
 
-    /* ---- theme menu in the top bar ---- */
-    function addMenu() {
-        var right = document.querySelector('.navbar .navbar-right');
-        if (!right || right.querySelector('.at-theme-li')) { return; }
-        var li = document.createElement('li');
-        var palLinks = '';
-        for (var p = 0; p < PALS.length; p++) {
-            palLinks += '<a href="#" data-at-pal="' + PALS[p] + '" title="' + esc(t(PALS[p])) + '" aria-label="' + esc(t(PALS[p])) + '"><span class="at-pal-sw"></span></a>';
+    var lastDark = null, printing = false;
+    function printMode() { return printing || /[?&]print=/.test(location.search || ''); }
+    function apply() {
+        var m = themeMode();
+        var dark = !printMode() && (m === 'dark' || (m === 'auto' && mq && mq.matches));
+        var set = function (k, v) { if (root.getAttribute(k) !== v) { root.setAttribute(k, v); } };
+        set('data-at-theme', dark ? 'dark' : 'light');
+        if (root.classList.contains('dm') !== !!dark) { root.classList.toggle('dm', !!dark); }
+        set('data-at-mail', mailMode());
+        set('data-at-palette', palMode());
+        set('data-at-density', denMode());
+        set('data-at-glass', glassMode());
+        set('data-at-nav', navKeep() ? (get('at-nav') === 'dark' ? 'dark' : 'light') : (dark ? 'dark' : 'light'));
+        navTone();
+        applyAccentPreview(dark);
+        mbxPage();
+        syncBrowserChrome(dark);
+        if (dark) { schedGuard(); } else { clearGuard(); }
+        if (lastDark !== dark) { resetContrast(); lastDark = dark; }
+        schedContrast(400);
+        mark();
+    }
+    function mark() {
+        var items = document.querySelectorAll('.appearance-menu a[data-at-mail], .appearance-menu a[data-at-pal], .appearance-menu a[data-at-density], .appearance-menu a[data-at-glass]');
+        for (var i = 0; i < items.length; i++) {
+            var a = items[i];
+            if (a.hasAttribute('data-at-pal')) { a.classList.toggle('at-sel', a.getAttribute('data-at-pal') === palMode()); continue; }
+            var on = a.hasAttribute('data-at-mail') ? a.getAttribute('data-at-mail') === mailMode()
+                : a.hasAttribute('data-at-glass') ? a.getAttribute('data-at-glass') === glassMode()
+                : a.getAttribute('data-at-density') === denMode();
+            a.parentNode.classList.toggle('at-on', on);
         }
-        li.className = 'dropdown at-theme-li';
-        li.innerHTML =
-            '<a href="#" class="dropdown-toggle dropdown-toggle-icon" data-toggle="dropdown" role="button" aria-expanded="false" title="' + esc(t('theme')) + '"><i class="glyphicon glyphicon-adjust"></i></a>' +
-            '<ul class="dropdown-menu at-theme-menu">' +
-            '<li class="dropdown-header">' + esc(t('theme')) + '</li>' +
-            '<li><a href="#" data-at-theme="auto">' + esc(t('auto')) + '</a></li>' +
-            '<li><a href="#" data-at-theme="light">' + esc(t('light')) + '</a></li>' +
-            '<li><a href="#" data-at-theme="dark">' + esc(t('dark')) + '</a></li>' +
-            '<li class="divider"></li>' +
-            '<li class="dropdown-header">' + esc(t('mail')) + '</li>' +
-            '<li><a href="#" data-at-mail="adapted">' + esc(t('adapted')) + '</a></li>' +
-            '<li><a href="#" data-at-mail="paper">' + esc(t('paper')) + '</a></li>' +
-            '<li class="divider"></li>' +
-            '<li class="dropdown-header">' + esc(t('palette')) + '</li>' +
-            '<li class="at-pal">' + palLinks + '</li>' +
-            '<li class="divider"></li>' +
-            '<li class="dropdown-header">' + esc(t('density')) + '</li>' +
-            '<li><a href="#" data-at-density="comfortable">' + esc(t('comfortable')) + '</a></li>' +
-            '<li><a href="#" data-at-density="compact">' + esc(t('compact')) + '</a></li>' +
-            '<li class="divider"></li>' +
-            '<li class="dropdown-header">' + esc(t('effect')) + '</li>' +
-            '<li><a href="#" data-at-glass="off">' + esc(t('standard')) + '</a></li>' +
-            '<li><a href="#" data-at-glass="on">' + esc(t('glass')) + '</a></li>' +
-            '</ul>';
-        right.insertBefore(li, right.firstChild);
-        li.addEventListener('click', function (e) {
-            var a = e.target.closest ? e.target.closest('a[data-at-theme], a[data-at-mail], a[data-at-pal], a[data-at-density], a[data-at-glass]') : null;
+    }
+
+    window.Atelier = { preview: function (o) { ovr = o || null; apply(); } };
+
+    apply();
+    if (mq && mq.addEventListener) { mq.addEventListener('change', apply); }
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { apply(); } });
+    window.addEventListener('beforeprint', function () { printing = true; apply(); });
+    window.addEventListener('afterprint', function () { printing = false; apply(); });
+
+    var L = {};
+    function t(k) { return L[k] || k; }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+    /* ---- Atelier's choices, added to FreeScout's "Appearance" menu ---- */
+    function addMenu() {
+        var menu = document.querySelector('.navbar .appearance-menu');
+        if (!menu || menu.querySelector('.at-opt')) { return; }
+        var row = function (attr, val) { return '<li class="at-opt" role="none"><a href="#" role="menuitem" data-at-' + attr + '="' + val + '">' + esc(t(val === 'off' && attr === 'glass' ? 'standard' : val === 'on' ? 'glass' : val)) + '</a></li>'; };
+        var head = function (k) { return '<li class="divider at-opt"></li><li class="dropdown-header at-opt">' + esc(t(k)) + '</li>'; };
+        var pals = '';
+        for (var p = 0; p < PALS.length; p++) {
+            pals += '<a href="#" data-at-pal="' + PALS[p] + '" title="' + esc(t(PALS[p])) + '" aria-label="' + esc(t(PALS[p])) + '"><span class="at-pal-sw"></span></a>';
+        }
+        menu.insertAdjacentHTML('beforeend',
+            head('mail') + row('mail', 'adapted') + row('mail', 'paper')
+            + head('palette') + '<li class="at-pal at-opt">' + pals + '</li>'
+            + head('density') + row('density', 'comfortable') + row('density', 'compact')
+            + head('effect') + row('glass', 'off') + row('glass', 'on'));
+        menu.addEventListener('click', function (e) {
+            var a = e.target.closest('a[data-at-mail], a[data-at-pal], a[data-at-density], a[data-at-glass]');
             if (!a) { return; }
             e.preventDefault();
-            if (a.hasAttribute('data-at-theme')) { put('at-theme', a.getAttribute('data-at-theme')); }
-            else if (a.hasAttribute('data-at-pal')) { put('at-palette', a.getAttribute('data-at-pal')); }
+            if (a.hasAttribute('data-at-pal')) { put('at-palette', a.getAttribute('data-at-pal')); }
             else if (a.hasAttribute('data-at-density')) { put('at-density', a.getAttribute('data-at-density')); }
             else if (a.hasAttribute('data-at-glass')) { put('at-glass', a.getAttribute('data-at-glass')); }
             else { put('at-mail', a.getAttribute('data-at-mail')); clearOverrides(); }
             apply();
         });
-        apply();
+        mark();
     }
-    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function clearOverrides() {
         var o = document.querySelectorAll('.thread-message.at-flip');
         for (var i = 0; i < o.length; i++) { o[i].classList.remove('at-flip'); }
+    }
+
+    /* ---- another dark-mode module: its classes are removed, FreeScout's own "dm" stays ---- */
+    function cleanNode(el) {
+        if (!el || !el.classList) { return; }
+        Array.prototype.slice.call(el.classList).forEach(function (c) {
+            if (c !== 'dm' && c.indexOf('at-') !== 0 && c !== 'fs-switching' && DARK_TOKEN.test(c)) { el.classList.remove(c); }
+        });
     }
 
     /* ---- e-mail reader: wrap the customer's HTML so that only it is recoloured, and add a per-message switch ---- */
@@ -390,7 +552,7 @@
         if (img.complete && img.naturalWidth) { run(); } else { img.addEventListener('load', run, { once: true }); }
     }
     function scanInk() {
-        var sel = '.banner img' + (meta('atelier-logo-auto', '0') === '1' ? ', .navbar-brand img' : '');
+        var sel = '.banner img' + (meta('atelier-logo-auto', '0') === '1' ? ', .navbar-brand:not(.logo-standard) img' : '');
         var imgs = document.querySelectorAll(sel);
         for (var i = 0; i < imgs.length; i++) { markInk(imgs[i]); }
     }
@@ -438,9 +600,34 @@
         el.setAttribute('data-at-mc', '1');
         if ((parseFloat(cs.opacity) || 1) < 0.95) { el.style.setProperty('opacity', '1', 'important'); }
     }
+    /* a transparent logo drawn in dark ink would stay dark on the dark page: it is left to the inversion instead */
+    function darkInkOnTransparent(img) {
+        var w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+        if (!w || !h) { return false; }
+        var k = Math.min(1, 64 / Math.max(w, h)), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+        var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+        var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, cw, ch);
+        var d = cx.getImageData(0, 0, cw, ch).data, clear = 0, n = 0, l = 0;
+        for (var i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 40) { clear++; continue; }
+            l += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++;
+        }
+        return n > 0 && clear / (clear + n) > 0.2 && l / n < 0.45;
+    }
+    function markMailImages(root) {
+        var imgs = root.querySelectorAll('img:not([data-at-mi])');
+        for (var i = 0; i < imgs.length; i++) {
+            (function (img) {
+                img.setAttribute('data-at-mi', '1');
+                var run = function () { try { if (darkInkOnTransparent(img)) { img.setAttribute('data-at-inv', '1'); } } catch (e) { /* cross-origin picture: left as is */ } };
+                if (img.complete && img.naturalWidth) { run(); } else { img.addEventListener('load', run, { once: true }); }
+            })(imgs[i]);
+        }
+    }
     function guardMail(root) {
         if (root.getAttribute('data-at-mc-done')) { return; }
         root.setAttribute('data-at-mc-done', '1');
+        markMailImages(root);
         var els = root.querySelectorAll('*'), n = 0;
         for (var i = 0; i < els.length && n < 4000; i++) {
             var el = els[i];
@@ -453,31 +640,6 @@
         }
         fixMailEl(root, root);
     }
-    /* ---- buttons made of an icon / symbol and a label: centre the content exactly, whatever the module's own padding or line-height ----
-       Keeps the button's current height (min-height) and removes the vertical padding, so the label sits in the middle even when a
-       third-party module gave the button uneven padding or a symbol glyph from a fallback font. Mixed rich content is left alone. */
-    var CB_SKIP = '.navbar *, .btn-group-justified *, .dropdown-menu *, .note-toolbar *, .select2-container *, .at-theme-menu *, .at-mail *, .note-editable *, .btn-group-vertical *, .at-keep *, .pagination *';
-    function centrable(el) {
-        if (el.matches(CB_SKIP) || el.querySelector('.caret, .dropdown-toggle, input, select, textarea, br, p, div, ul, table')) { return false; }
-        var kids = el.children, text = 0, i;
-        if (kids.length > 3) { return false; }
-        for (i = 0; i < kids.length; i++) { if (!/^(I|SVG|IMG|SPAN|B|STRONG|EM)$/i.test(kids[i].tagName)) { return false; } }
-        for (i = 0; i < el.childNodes.length; i++) { if (el.childNodes[i].nodeType === 3 && /\S/.test(el.childNodes[i].nodeValue)) { text++; } }
-        return text <= 2 && (text > 0 || el.textContent.replace(/\s/g, '').length > 0);
-    }
-    function centreButtons() {
-        var btns = document.querySelectorAll('.btn:not([data-at-cb]):not(.btn-link):not(.btn-trans)');
-        for (var i = 0; i < btns.length; i++) {
-            var b = btns[i];
-            if (b.tagName === 'INPUT') { continue; }
-            if (!centrable(b)) { b.setAttribute('data-at-cb', '0'); continue; }
-            var h = b.offsetHeight;
-            if (!h) { continue; } /* hidden for now: look again later */
-            b.style.setProperty('min-height', h + 'px', 'important');
-            b.setAttribute('data-at-cb', '1');
-        }
-    }
-
     /* ---- "images are blocked, display them" notice (Block External Images module): it belongs ABOVE the message, as in
        plain FreeScout. Wherever the module put it (after the text, inside the message), bring it back to the top. ---- */
     var NOTICE_RE = /display\s+images|images?\s+(are|is)\s+not\s+displayed|afficher\s+(les\s+)?images|images?\s+(ne\s+sont|n.est)\s+pas\s+affich/i;
@@ -525,11 +687,73 @@
             img.removeAttribute('srcset');
             img.src = url;
             img.classList.add('at-fav');
+            fitLogo(img);
+        });
+    }
+    /* centre the real content of a logo in its circle: transparent margins and white backgrounds are cut away, a full-bleed picture fills the circle */
+    function fitLogo(img) {
+        if (img.getAttribute('data-at-fit')) { return; }
+        img.setAttribute('data-at-fit', '1');
+        var run = function () {
+            try {
+                var w = img.naturalWidth, h = img.naturalHeight;
+                if (!w || !h) { return; }
+                var S = 96, cv = document.createElement('canvas'); cv.width = cv.height = S;
+                var cx = cv.getContext('2d'), k = Math.min(S / w, S / h), dw = Math.round(w * k), dh = Math.round(h * k), dx = (S - dw) >> 1, dy = (S - dh) >> 1;
+                cx.drawImage(img, dx, dy, dw, dh);
+                var d = cx.getImageData(0, 0, S, S).data, x0 = S, y0 = S, x1 = -1, y1 = -1;
+                for (var y = dy; y < dy + dh; y++) {
+                    for (var x = dx; x < dx + dw; x++) {
+                        var i = (y * S + x) * 4;
+                        if (d[i + 3] < 28 || (d[i] > 243 && d[i + 1] > 243 && d[i + 2] > 243)) { continue; }
+                        if (x < x0) { x0 = x; } if (x > x1) { x1 = x; } if (y < y0) { y0 = y; } if (y > y1) { y1 = y; }
+                    }
+                }
+                if (x1 < 0) { return; }
+                var edge = function (px, py) { var j = (py * S + px) * 4; return d[j + 3] > 200 && !(d[j] > 243 && d[j + 1] > 243 && d[j + 2] > 243); };
+                var bleed = x0 <= dx + 1 && y0 <= dy + 1 && x1 >= dx + dw - 2 && y1 >= dy + dh - 2 && edge(dx + 1, dy + 1) && edge(dx + dw - 2, dy + 1) && edge(dx + 1, dy + dh - 2) && edge(dx + dw - 2, dy + dh - 2);
+                if (bleed && Math.abs(w - h) / Math.max(w, h) < 0.25) { img.classList.add('at-fav-fill'); return; }
+                var sx = (x0 - dx) / k, sy = (y0 - dy) / k, sw = (x1 - x0 + 1) / k, sh = (y1 - y0 + 1) / k;
+                var O = 128, out = document.createElement('canvas'); out.width = out.height = O;
+                var box = O * 0.62, sc = Math.min(box / sw, box / sh);
+                out.getContext('2d').drawImage(img, sx, sy, sw, sh, (O - sw * sc) / 2, (O - sh * sc) / 2, sw * sc, sh * sc);
+                img.src = out.toDataURL('image/png');
+                img.classList.add('at-fav-fit');
+            } catch (e) { /* picture from another site: left as it is */ }
+        };
+        if (img.complete && img.naturalWidth) { run(); } else { img.addEventListener('load', run, { once: true }); }
+    }
+    /* the round initials of the conversation list become the sender's logo, when there is one */
+    function listLogos(base) {
+        var av = document.querySelectorAll('.conv-customer-avatar:not([data-at-logo])');
+        for (var i = 0; i < av.length; i++) {
+            var el = av[i], row = el.parentNode, mail = '', em = row && row.querySelector('.conv-email');
+            el.setAttribute('data-at-logo', '1');
+            mail = ((em && em.textContent) || (row && row.getAttribute('title')) || '').trim();
+            var m = /@([a-z0-9.-]+\.[a-z]{2,24})$/i.exec(mail);
+            if (m) { listLogo(el, m[1].toLowerCase(), base); }
+        }
+    }
+    function listLogo(el, dom, base) {
+        var url = base.split('example.com').join(dom);
+        var probe = logoTried[dom] || (logoTried[dom] = new Promise(function (ok) {
+            var t = new Image();
+            t.onload = function () { ok(t.naturalWidth >= 16); };
+            t.onerror = function () { ok(false); };
+            t.src = url;
+        }));
+        probe.then(function (good) {
+            if (!good || el.querySelector('img')) { return; }
+            var img = new Image();
+            img.className = 'at-fav'; img.alt = ''; img.src = url;
+            el.textContent = ''; el.appendChild(img); el.classList.add('at-fav-av');
+            fitLogo(img);
         });
     }
     function senderLogos() {
         var base = meta('atelier-logos', '');
         if (!base) { return; }
+        listLogos(base);
         var threads = document.querySelectorAll('.thread-type-customer:not([data-at-logo])'), first = null, i;
         for (i = 0; i < threads.length; i++) {
             var th = threads[i], mk = th.querySelector('.at-from'), box = th.querySelector('.thread-photo');
@@ -547,7 +771,7 @@
 
     function scan() {
         senderLogos();
-        centreButtons();
+        sideButtons();
         mbxCards();
         scanInk();
         var bodies = document.querySelectorAll('.thread-body:not([data-at])');
@@ -556,168 +780,6 @@
         for (var d = 0; d < done.length; d++) { try { liftNotice(done[d]); } catch (e) { window.console && console.error('Atelier:', e); } }
         var mails = document.querySelectorAll('.at-mail:not([data-at-mc-done])');
         for (var m = 0; m < mails.length; m++) { try { guardMail(mails[m]); } catch (e) { window.console && console.error('Atelier:', e); } }
-    }
-
-
-    /* ---- other stylesheets must not follow the phone's own light / dark setting behind Atelier's back ----
-       Another dark-mode module (or any CSS) can ship "@media (prefers-color-scheme: dark)" rules: on a phone set to dark
-       they repaint titles, links and backgrounds on top of a light Atelier. Atelier owns the theme, so those media rules
-       (and <link media="(prefers-color-scheme...)"> sheets) are switched off. Same-origin sheets only; cross-origin ones
-       cannot be read and are left alone. */
-    function offScheme(list) {
-        for (var i = list.length - 1; i >= 0; i--) {
-            var r = list[i];
-            try {
-                if (r.type === 4 && /prefers-color-scheme/i.test(r.media ? r.media.mediaText : '')) { var host = r.parentRule || r.parentStyleSheet; if (host && host.deleteRule) { host.deleteRule(i); } }
-                else if (r.cssRules && (r.type === 4 || r.type === 12)) { offScheme(r.cssRules); }
-            } catch (e) {}
-        }
-    }
-    function neutraliseScheme() {
-        try {
-            var links = document.querySelectorAll('link[rel="stylesheet"][media*="prefers-color-scheme"], style[media*="prefers-color-scheme"]');
-            for (var k = 0; k < links.length; k++) { links[k].setAttribute('media', 'not all'); }
-            var sheets = document.styleSheets;
-            for (var i = 0; i < sheets.length; i++) {
-                var sh = sheets[i], rules = null;
-                if (sh.href && sh.href.indexOf('atelier') > -1) { continue; }
-                if (sh.ownerNode && sh.ownerNode.id === 'atelier-vars') { continue; }
-                try { rules = sh.cssRules; } catch (e) { continue; }
-                if (!rules) { continue; }
-                for (var j = rules.length - 1; j >= 0; j--) {
-                    var r = rules[j];
-                    if (r.type === 4 && /prefers-color-scheme/i.test(r.media.mediaText)) { sh.deleteRule(j); }
-                    else if (r.type === 12 && r.cssRules) { offScheme(r.cssRules); }
-                }
-            }
-        } catch (e) {}
-    }
-
-
-    /* ---- Atelier owns the theme: classes, attributes and rules of another dark-mode module are removed ---- */
-    function cleanNode(el) {
-        if (!el || !el.classList) { return; }
-        var cl = Array.prototype.slice.call(el.classList);
-        for (var i = 0; i < cl.length; i++) {
-            if ((cl[i] === 'dm' || (DARK_TOKEN.test(cl[i]) && !DARK_SAFE.test(cl[i]))) && cl[i].indexOf('at-') !== 0) { el.classList.remove(cl[i]); }
-        }
-        for (var j = 0; j < ATTRS.length; j++) {
-            var v = el.getAttribute(ATTRS[j]);
-            if (v !== null && /dark|night|black/i.test(v)) { el.removeAttribute(ATTRS[j]); }
-        }
-        if (el.style && el.style.filter && /invert|hue-rotate/i.test(el.style.filter) && !el.closest('.at-mail')) { el.style.removeProperty('filter'); }
-    }
-    function stripRules(list, sheet) {
-        for (var j = list.length - 1; j >= 0; j--) {
-            var r = list[j];
-            try {
-                if (r.cssRules && r.type !== 1) { stripRules(r.cssRules, r); }
-                else if (r.type === 1 && r.selectorText && (/dark|night/i.test(r.selectorText) || DM_SEL.test(r.selectorText)) && r.selectorText.indexOf('data-at-') === -1) {
-                    var keep = r.selectorText.split(',').filter(function (sel) { return !((DARK_TOKEN.test(sel) && !DARK_SAFE.test(sel)) || DM_SEL.test(sel)); });
-                    if (keep.length === 0) { (sheet.deleteRule ? sheet : r.parentStyleSheet).deleteRule(j); }
-                }
-            } catch (e) {}
-        }
-    }
-    function stripForeign() {
-        try {
-            cleanNode(root); cleanNode(document.body);
-            var sheets = document.styleSheets;
-            for (var i = 0; i < sheets.length; i++) {
-                var sh = sheets[i];
-                if (sh.href && sh.href.indexOf('atelier') > -1) { continue; }
-                if (sh.ownerNode && sh.ownerNode.id === 'atelier-vars') { continue; }
-                if (sh.ownerNode && sh.ownerNode.getAttribute && sh.ownerNode.getAttribute('data-at-clean') === String(sh.cssRules ? sh.cssRules.length : 0)) { continue; }
-                var rules = null;
-                try { rules = sh.cssRules; } catch (e) { continue; }
-                if (!rules) { continue; }
-                stripRules(rules, sh);
-                if (sh.ownerNode && sh.ownerNode.setAttribute) { sh.ownerNode.setAttribute('data-at-clean', String(sh.cssRules.length)); }
-            }
-        } catch (e) {}
-    }
-
-    /* the other module's dark class is removed in the same tick it appears, before the browser paints (no flash of its dark blocks while a page loads) */
-    (function () {
-        try {
-            cleanNode(root);
-            if (!window.MutationObserver) { return; }
-            var bodySeen = false;
-            var fast = new MutationObserver(function () {
-                cleanNode(root); cleanNode(document.body);
-                if (document.body && !bodySeen) { bodySeen = true; fast.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
-            });
-            fast.observe(root, { attributes: true, attributeFilter: ['class'], childList: true });
-            if (document.body) { bodySeen = true; fast.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
-        } catch (e) {}
-    })();
-
-    /* ---- contrast guard (light theme): a dark panel or pale text left behind by another module on a light page ---- */
-    var lightTimer = null;
-    var LSKIP = '.navbar, .navbar *, img, svg, video, canvas, iframe, script, style, pre, code, .at-mail, .at-mail *, .note-editable, .note-editable *, .at-mail-toggle, .tooltip, .tooltip *, .popover, .popover *, .modal-backdrop, .featherlight, .featherlight *, .btn, .btn *, .label, .badge, .progress, .progress *, .navbar-toggle, .navbar-toggle *, .select2-selection__choice, .alert, .alert *, .caret, input, textarea, select, option, .conv-fader, .at-keep, .at-keep *';
-    function effBg(el) {
-        for (var n = el; n && n.nodeType === 1; n = n.parentNode) {
-            var c = rgbOf(getComputedStyle(n).backgroundColor);
-            if (c && c.a > 0.6) { return c; }
-        }
-        return { r: 255, g: 255, b: 255, a: 1 };
-    }
-    function relLum(c) {
-        var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
-    }
-    function ratio(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
-    function hasOwnText(el) {
-        for (var n = el.firstChild; n; n = n.nextSibling) { if (n.nodeType === 3 && /\S/.test(n.nodeValue)) { return true; } }
-        return false;
-    }
-    function runLight() {
-        lightTimer = null;
-        if (root.getAttribute('data-at-theme') !== 'light') { return; }
-        var app = document.getElementById('app') || document.body;
-        if (!app) { return; }
-        var els = app.querySelectorAll('*:not([data-at-lseen])');
-        for (var i = 0; i < els.length && i < 5000; i++) {
-            var el = els[i];
-            el.setAttribute('data-at-lseen', '1');
-            if (el.matches(LSKIP)) { continue; }
-            var cs = getComputedStyle(el);
-            if (cs.display === 'none' || cs.visibility === 'hidden') { continue; }
-            var bg = rgbOf(cs.backgroundColor);
-            /* big flat dark panel on a light page */
-            if (bg && bg.a > 0.5 && relLum(bg) < 0.12 && sat(bg) < 0.3 && cs.backgroundImage === 'none' && el.offsetWidth >= 120 && el.offsetHeight >= 40) {
-                el.style.setProperty('background-color', el.matches('.layout-2col, .content-2col, .content, .content-full, .container, #app') ? 'var(--at-page)' : 'var(--at-surface)', 'important');
-                el.setAttribute('data-at-lfix', '1');
-            }
-            /* pale text on a pale background */
-            if (hasOwnText(el)) {
-                var c = rgbOf(cs.color);
-                if (c && c.a > 0.3) {
-                    var b = effBg(el);
-                    if (ratio(c, b) < 3 && relLum(b) > 0.5 && sat(c) < 0.35 && !el.closest('.empty-content, .text-help, .glyphicon')) {
-                        var strong = /^(H[1-6]|STRONG|B)$/.test(el.tagName) || el.closest('h1,h2,h3,h4,h5,h6,.conv-subjtext,.heading') || parseInt(cs.fontSize, 10) >= 18 || parseInt(cs.fontWeight, 10) >= 600;
-                        el.style.setProperty('color', strong ? 'var(--at-text)' : 'var(--at-muted)', 'important');
-                        el.setAttribute('data-at-lfix', '1');
-                    }
-                }
-            }
-            if (cs.opacity !== '1' && parseFloat(cs.opacity) < 0.75 && hasOwnText(el) && !el.closest('.at-theme-menu, .disabled, [disabled], .dash-card-item-empty, .tooltip, .at-mail-toggle, .select2-container, .note-editor, .conv-row .conv-fader, .btn, .loader, .loading')) {
-                el.style.setProperty('opacity', '1', 'important');
-                el.setAttribute('data-at-lfix', '1');
-            }
-        }
-    }
-    function schedLight() { if (!lightTimer) { lightTimer = setTimeout(runLight, 180); } }
-    function clearLight() {
-        var f = document.querySelectorAll('[data-at-lfix],[data-at-lseen]');
-        for (var i = 0; i < f.length; i++) {
-            if (f[i].hasAttribute('data-at-lfix')) { f[i].style.removeProperty('background-color'); f[i].style.removeProperty('color'); f[i].style.removeProperty('opacity'); f[i].removeAttribute('data-at-lfix'); }
-            f[i].removeAttribute('data-at-lseen');
-        }
-    }
-    function recheck() {
-        stripForeign(); neutraliseScheme();
-        if (root.getAttribute('data-at-theme') === 'light') { clearLight(); schedLight(); } else { schedGuard(); }
     }
 
     /* ---- announcements: one small card, once per item, administrators only (the server decides who and what) ---- */
@@ -773,34 +835,27 @@
     }
 
     function init() {
-        neutraliseScheme();
-        stripForeign();
-        window.addEventListener('load', recheck);
-        window.addEventListener('pageshow', recheck);
-        document.addEventListener('visibilitychange', function () { if (!document.hidden) { recheck(); } });
-        setTimeout(recheck, 1200); setTimeout(recheck, 3500);
-        if (window.MutationObserver) {
-            var rt = null;
-            var guardAttrs = new MutationObserver(function () { if (rt) { return; } rt = setTimeout(function () { rt = null; cleanNode(root); cleanNode(document.body); }, 30); });
-            guardAttrs.observe(root, { attributes: true, attributeFilter: ['class', 'style'].concat(ATTRS) });
-            if (document.body) { guardAttrs.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'].concat(ATTRS) }); }
-            if (document.head) {
-                new MutationObserver(function () { setTimeout(function () { neutraliseScheme(); stripForeign(); }, 50); }).observe(document.head, { childList: true });
-            }
-        }
-        syncBrowserChrome(root.getAttribute('data-at-theme') === 'dark');
         try { L = JSON.parse(meta('atelier-l10n', '{}')); } catch (e) { L = {}; }
+        cleanNode(document.body);
+        syncBrowserChrome(root.getAttribute('data-at-theme') === 'dark');
         addMenu();
         hideOtherToggle();
+        navTone();
         scan();
         news();
+        schedAlign(250);
+        window.addEventListener('load', function () { schedAlign(300); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { resetAlign(); schedAlign(150); }); } });
+        var rz = null;
+        window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { resetAlign(); schedAlign(150); }, 350); });
+        document.addEventListener('click', function () { schedAlign(90); }, true);
         schedGuard();
-        schedLight();
         if (window.MutationObserver) {
+            /* FreeScout's Appearance menu changes data-fs-mode and the dm class: follow at once */
+            new MutationObserver(function () { cleanNode(root); apply(); }).observe(root, { attributes: true, attributeFilter: ['data-fs-mode', 'class'] });
             var timer = null;
             new MutationObserver(function () {
                 if (timer) { return; }
-                timer = setTimeout(function () { timer = null; addMenu(); hideOtherToggle(); scan(); schedGuard(); schedLight(); }, 120);
+                timer = setTimeout(function () { timer = null; hideOtherToggle(); scan(); schedGuard(); schedAlign(60); schedContrast(250); }, 120);
             }).observe(document.body, { childList: true, subtree: true });
         }
     }

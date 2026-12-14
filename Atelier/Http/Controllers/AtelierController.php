@@ -163,6 +163,9 @@ class AtelierController extends Controller
         $L = P::logoPath('light');
         $D = P::logoPath('dark');
         $inv = 'invert(1) hue-rotate(180deg)';
+        if ($D) {
+            $css .= 'html[data-at-theme][data-at-nav="dark"] .navbar-default .navbar-brand:not(#at-x) img{content:url("'.route('atelier.logo', ['variant' => 'dark', 'v' => $rev])."\");-webkit-filter:none !important;filter:none !important}\n";
+        }
         if ($L && $D) {
             $css .= 'html[data-at-theme="dark"] .navbar-brand img{content:url("'.route('atelier.logo', ['variant' => 'dark', 'v' => $rev])."\")}\n";
             $css .= self::logoRule('dark', 'none');
@@ -174,9 +177,19 @@ class AtelierController extends Controller
             $css .= self::logoRule('light', $inv);
             $css .= self::logoRule('dark', 'none');
         } elseif (P::opt('logo_keep', '0') !== '1') {
-            // FreeScout's own logo is white (made for a blue bar): without it the logo disappears on the light bar
-            $css .= self::logoRule('light', 'brightness(0) opacity(.85)');
+            // A white logo (from the Customization module, for instance) disappears on the light bar.
+            // FreeScout's standard logo is a blue square since 1.8.255: it is left alone.
+            $css .= str_replace('.navbar-brand', '.navbar-brand:not(.logo-standard)', self::logoRule('light', 'brightness(0) opacity(.85)'));
             $css .= self::logoRule('dark', 'none');
+        }
+        // The top bar follows the theme, even when the Customization module or some CSS paints it another colour.
+        if (P::opt('nav_keep', '0') !== '1') {
+            $css .= 'html[data-at-theme] .navbar-default:not(#at-x),html[data-at-theme] .navbar-default .navbar-collapse:not(#at-x):not(#at-y){background-color:var(--at-nav) !important;background-image:none !important;border-color:var(--at-line) !important}'."\n"
+                .'html[data-at-theme] .navbar-default .navbar-nav>li>a:not(#at-x):not(#at-y),html[data-at-theme] .navbar-default .navbar-brand-name:not(#at-x):not(#at-y),html[data-at-theme] .navbar-default .navbar-brand span:not(#at-x):not(#at-y),html[data-at-theme] .navbar-default .navbar-text:not(#at-x):not(#at-y){color:var(--at-text) !important}'."\n"
+                .'html[data-at-theme] .navbar-default .navbar-nav>li>a:not(#at-x):not(#at-y):hover,html[data-at-theme] .navbar-default .navbar-nav>li>a:not(#at-x):not(#at-y):focus{background:var(--fs-hover) !important;color:var(--at-text) !important;opacity:1 !important}'."\n"
+                .'html[data-at-theme] .navbar-default .navbar-nav>li.open>a:not(#at-x):not(#at-y),html[data-at-theme] .navbar-default .navbar-nav>li.active>a:not(#at-x):not(#at-y){background:var(--at-soft-solid) !important;color:var(--at-link) !important;text-shadow:none !important;opacity:1 !important}'."\n"
+                .'html[data-at-theme] .navbar-default .navbar-nav>li>a .glyphicon:not(#at-x),html[data-at-theme] .navbar-default .nav-appearance .glyphicon:not(#at-x),html[data-at-theme] .navbar-default .navbar-toggle .icon-bar:not(#at-x){color:var(--at-muted) !important}'."\n"
+                .'html[data-at-theme] .navbar-default .navbar-toggle .icon-bar:not(#at-x){background-color:var(--at-muted) !important}'."\n";
         }
         $extra = \Option::get('atelier.extra_css', '');
         $extra = is_scalar($extra) ? (string)$extra : '';
@@ -201,7 +214,12 @@ class AtelierController extends Controller
     public function favicon($domain)
     {
         $domain = strtolower($domain);
-        if (P::opt('sender_logos', '1') !== '1' || !P::validDomain($domain) || P::senderDomain('x@'.$domain) !== $domain) {
+        if (P::opt('sender_logos', '1') !== '1' || !P::validDomain($domain)) {
+            abort(404);
+        }
+        // sub-domains (bounces.shop.com) are brought back to the company's own domain; free mailboxes have no logo
+        $domain = P::senderDomain('x@'.$domain);
+        if ($domain === '') {
             abort(404);
         }
         $dir = storage_path('app/atelier-favicons');
@@ -324,16 +342,17 @@ class AtelierController extends Controller
         self::setDefault('palette', $palette, 'graphite');
         self::setDefault('density', $density, 'comfortable');
         self::setDefault('glass', $request->input('glass_default') === 'on' ? 'on' : 'off', 'off');
-        \Option::set('atelier.icons_modern', $request->input('icons_modern') ? '1' : '0');
         \Option::set('atelier.hide_other_toggle', $request->input('hide_other_toggle') ? '1' : '0');
         \Option::set('atelier.sender_logos', $request->input('sender_logos') ? '1' : '0');
         \Option::set('atelier.news', $request->input('news') ? '1' : '0');
         \Option::set('atelier.logo_keep', $request->input('logo_keep') ? '1' : '0');
+        \Option::set('atelier.nav_keep', $request->input('nav_keep') ? '1' : '0');
         self::setDefault('theme', $theme, 'auto');
         self::setDefault('mail', $mail, 'adapted');
         \Option::set('atelier.accent4', $accent);
         \Option::set('atelier.mbx_recolor', $request->input('mbx_recolor') ? '1' : '0');
         \Option::set('atelier.extra_css', self::cleanCss((string)$request->input('extra_css', '')));
+        \Option::set('atelier.extra_js', self::cleanJs((string)$request->input('extra_js', '')));
         $this->saveMailboxAccents((array)$request->input('mbx', []));
 
         $error = null;
@@ -372,6 +391,26 @@ class AtelierController extends Controller
     }
 
     /** never allow a closing style tag or an @import of a remote sheet */
+    protected static function cleanJs($js)
+    {
+        return mb_substr(str_replace("\0", '', str_replace(["\r\n", "\r"], "\n", $js)), 0, 100000);
+    }
+
+    /** The administrators' own JavaScript: served as a file (a mistake in it cannot break the page) to signed-in agents only. */
+    public function extraJs()
+    {
+        $code = (string)\Option::get('atelier.extra_js', '');
+        if (trim($code) === '') {
+            abort(404);
+        }
+        $body = "/* Atelier: custom JS (Settings > Atelier) */\n(function () { var run = function () { try {\n".$code."\n} catch (e) { window.console && console.error('Atelier custom JS:', e); } };\n"
+            ."if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', run); } else { run(); } })();\n";
+        return response($body, 200)
+            ->header('Content-Type', 'application/javascript; charset=UTF-8')
+            ->header('Cache-Control', 'private, max-age=31536000')
+            ->header('X-Content-Type-Options', 'nosniff');
+    }
+
     protected static function cleanCss($css)
     {
         return mb_substr(str_ireplace(['</style', '@import'], '', $css), 0, 20000);
@@ -394,7 +433,7 @@ class AtelierController extends Controller
     /** One file with everything: options, mailbox accents (by e-mail, so they survive another installation), both logos. */
     public function export()
     {
-        $keys = ['theme_default', 'mail_default', 'palette_default', 'density_default', 'glass_default', 'icons_modern', 'hide_other_toggle', 'sender_logos', 'news', 'logo_keep', 'accent4', 'mbx_recolor', 'extra_css'];
+        $keys = ['theme_default', 'mail_default', 'palette_default', 'density_default', 'glass_default', 'hide_other_toggle', 'sender_logos', 'news', 'logo_keep', 'nav_keep', 'accent4', 'mbx_recolor', 'extra_css'];
         $options = [];
         foreach ($keys as $k) {
             $ov = \Option::get('atelier.'.$k, '');
@@ -454,11 +493,11 @@ class AtelierController extends Controller
         self::setDefault('density', $pick('density_default', ['comfortable', 'compact'], 'comfortable'), 'comfortable');
         self::setDefault('glass', $pick('glass_default', ['off', 'on'], 'off'), 'off');
         \Option::set('atelier.accent4', self::normAccent(isset($o['accent4']) ? $o['accent4'] : '') ?: 'azur');
-        \Option::set('atelier.icons_modern', $flag('icons_modern', '1'));
         \Option::set('atelier.hide_other_toggle', $flag('hide_other_toggle', '1'));
         \Option::set('atelier.sender_logos', $flag('sender_logos', '1'));
         \Option::set('atelier.news', $flag('news', '1'));
         \Option::set('atelier.logo_keep', $flag('logo_keep', '0'));
+        \Option::set('atelier.nav_keep', $flag('nav_keep', '0'));
         \Option::set('atelier.mbx_recolor', $flag('mbx_recolor', '0'));
         \Option::set('atelier.extra_css', self::cleanCss(isset($o['extra_css']) ? (string)$o['extra_css'] : ''));
 

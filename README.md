@@ -12,11 +12,10 @@
 
 ## Features
 
-- **Light and dark themes**, automatic (follows the device) or chosen by each agent with the contrast button in the top bar.
+- **Light and dark themes**: FreeScout's own "Appearance" menu (light, dark, match my device), with Atelier's choices added to it.
 - **Five neutral ambiances** (Graphite, Slate, Midnight, Forest, Sand), selectable per agent.
 - **Any accent colour**: a curated palette or any colour you like. Contrast is adjusted automatically so buttons and links stay readable in both themes.
 - **Per-mailbox accent colours** (optional), with a switch to keep the global accent inside mailboxes if you prefer.
-- **Fine line icons** replacing the stock glyphs (optional).
 - **Liquid glass** (optional): translucent, blurred surfaces over a soft accent-coloured background, switchable per agent.
 - **Readable e-mails in dark mode**, with the original rendering one click away.
 - **Sender logos as avatars** for customers without a photo (optional; the server fetches each logo once and sends only the domain name).
@@ -24,6 +23,7 @@
 - **Responsive**: designed for desktop and phone.
 - **Built-in updater** (Settings > Atelier), with automatic backup and rollback.
 - **Quiet announcements** for administrators (news, a request for feedback). On by default, one small card per announcement, see [Privacy](#privacy).
+- **Custom JS**: your own JavaScript, next to the extra CSS, without touching any file on the server. It runs once the page is loaded, for signed-in agents, is served as a separate file (a mistake in it only reaches the browser console) and is not part of exports.
 - Interface available in English, French, Spanish, German and Italian.
 
 <p align="center">
@@ -35,7 +35,7 @@
 
 ## Requirements
 
-FreeScout 1.8.0 or newer. Atelier only changes the look: it adds no database table and does not touch FreeScout's files.
+FreeScout 1.8.255 or newer (for an older FreeScout, keep Atelier 1.7.3). Atelier only changes the look: it adds no database table and does not touch FreeScout's files.
 
 ## Install
 
@@ -44,7 +44,7 @@ FreeScout 1.8.0 or newer. Atelier only changes the look: it adds no database tab
 3. In FreeScout, open **Manage > Modules** and click **Activate** under Atelier.
 4. Open **Manage > Settings > Atelier** to choose your colours.
 
-If you use another dark-mode module, deactivate it for a clean result (Atelier can also hide its switch).
+FreeScout has its own dark mode since 1.8.255: deactivate any other dark-mode module.
 
 ## Update
 
@@ -81,13 +81,14 @@ Atelier makes two kinds of outgoing requests, both from your server, both option
 The stylesheet is built from layers in `dev/src`:
 
 ```sh
-python3 dev/assemble.py     # rebuilds Atelier/Public/css/atelier.css
+python3 dev/recolor.py /path/to/freescout   # only after FreeScout changes its design
+python3 dev/assemble.py                     # rebuilds Atelier/Public/css/atelier.css
 ```
 
 Releases are built by GitHub Actions: pushing a tag such as `v1.5.1` (matching `version` in `Atelier/module.json`) publishes `Atelier.zip`, whose root folder is `Atelier/`, as required by FreeScout's module updater. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-[AGPL-3.0](LICENSE), like FreeScout. Icons are derived from [Lucide](https://lucide.dev) (ISC), see [NOTICE](NOTICE).
+[AGPL-3.0](LICENSE), like FreeScout. Third-party material: see [NOTICE](NOTICE).
 
 Atelier is an independent project and is not affiliated with or endorsed by FreeScout.
