@@ -1,6 +1,26 @@
 {
   "items": [
     {
+      "id": "atelier-2.0.0-coming-soon",
+      "kind": "news",
+      "date": "2026-12-18",
+      "title": {
+        "fr": "Atelier 2.0.0 : une nouvelle version arrive !",
+        "en": "Atelier 2.0.0: A new version is coming!",
+        "de": "Atelier 2.0.0: Eine neue Version kommt!",
+        "es": "Atelier 2.0.0: ¡Llega una nueva versión!",
+        "it": "Atelier 2.0.0: Sta arrivando una nuova versione!"
+      },
+      "body": {
+        "fr": "La nouvelle version d'Atelier 2.0.0 sera bientôt disponible ! Au programme : de nombreuses nouveautés, des améliorations et une adaptation complète à la nouvelle interface de FreeScout, pour garantir une compatibilité à 100 % avec sa refonte. Pensez à vérifier régulièrement les mises à jour dans Manage > Modules au cours des prochains jours afin de profiter de cette nouvelle version dès sa publication.",
+        "en": "Atelier 2.0.0 is coming soon! This major update brings exciting new features, improvements and a complete adaptation to FreeScout's redesigned interface, ensuring 100% compatibility with the latest changes. Remember to check Manage > Modules over the next few days so you can update to the new version as soon as it becomes available.",
+        "de": "Atelier 2.0.0 erscheint in Kürze! Dieses große Update bringt zahlreiche neue Funktionen, Verbesserungen und eine vollständige Anpassung an die überarbeitete FreeScout-Oberfläche, um eine 100-prozentige Kompatibilität zu gewährleisten. Bitte überprüft in den kommenden Tagen regelmäßig die Updates unter Manage > Modules, damit ihr direkt nach der Veröffentlichung auf die neue Version aktualisieren könnt.",
+        "es": "¡Atelier 2.0.0 estará disponible próximamente! Esta importante actualización incluye nuevas funcionalidades, mejoras y una adaptación completa a la nueva interfaz de FreeScout para garantizar una compatibilidad del 100 % con su rediseño. Recuerda comprobar las actualizaciones en Manage > Modules durante los próximos días para instalar la nueva versión en cuanto esté disponible.",
+        "it": "Atelier 2.0.0 sarà disponibile a breve! Questo importante aggiornamento introduce nuove funzionalità, miglioramenti e un adattamento completo alla nuova interfaccia di FreeScout, garantendo una compatibilità del 100 % con il suo restyling. Ricordati di controllare gli aggiornamenti in Manage > Modules nei prossimi giorni per installare la nuova versione non appena sarà disponibile."
+      },
+      "url": "https://github.com/haugtolas/freescout-atelier"
+    },
+    {
       "id": "shopify-module-1.0.0",
       "kind": "news",
       "date": "2026-10-21",
@@ -16,7 +36,7 @@
         "en": "The Shopify customer and their latest orders appear next to each conversation, with order details, clickable order numbers in messages and customer profile sync. Read-only, free and open source, with updates from Manage > Modules.",
         "de": "Der Shopify-Kunde und seine letzten Bestellungen erscheinen neben jeder Konversation, mit Bestelldetails, anklickbaren Bestellnummern in Nachrichten und Abgleich des Kundenprofils. Nur lesend, kostenlos und Open Source, Updates über Manage > Modules.",
         "es": "El cliente de Shopify y sus últimos pedidos aparecen junto a cada conversación, con el detalle del pedido, números de pedido clicables en los mensajes y sincronización de la ficha del cliente. Solo lectura, gratuito y de código abierto, con actualizaciones desde Manage > Modules.",
-        "it": "Il cliente Shopify e i suoi ultimi ordini compaiono accanto a ogni conversazione, con i dettagli dell'ordine, numeri d'ordine cliccabili nei messaggi e sincronizzazione della scheda cliente. Sola lettura, gratuito e open source, con aggiornamenti da Manage > Modules."
+        "it": "Il cliente Shopify e i suoi últimos ordini compaiono accanto a ogni conversazione, con i dettagli dell'ordine, numeri d'ordine cliccabili nei messaggi e sincronizzazione della scheda cliente. Sola lettura, gratuito e open source, con aggiornamenti da Manage > Modules."
       },
       "url": "https://github.com/haugtolas/freescout-shopify"
     },
